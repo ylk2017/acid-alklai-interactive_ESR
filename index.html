@@ -1,0 +1,3277 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>F.2 Science Inquiry Lab — Acids, Alkalis &amp; Litmus Paper (ESR Edition)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+  <style>
+    :root {
+      --red-litmus: #ef4444;
+      --blue-litmus: #2563eb;
+    }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif;
+      background: #f1f5f9;
+      color: #0f172a;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .touch-btn {
+      min-height: 44px;
+      touch-action: manipulation;
+    }
+    .litmus-strip-red {
+      display: inline-block;
+      width: 28px;
+      height: 10px;
+      border-radius: 3px;
+      background: linear-gradient(90deg, #fca5a5 0%, #ef4444 50%, #dc2626 100%);
+      border: 1px solid #b91c1c;
+      vertical-align: middle;
+    }
+    .litmus-strip-blue {
+      display: inline-block;
+      width: 28px;
+      height: 10px;
+      border-radius: 3px;
+      background: linear-gradient(90deg, #93c5fd 0%, #3b82f6 50%, #1d4ed8 100%);
+      border: 1px solid #1e40af;
+      vertical-align: middle;
+    }
+    .litmus-strip-red-to-blue {
+      display: inline-block;
+      width: 30px;
+      height: 10px;
+      border-radius: 3px;
+      background: linear-gradient(90deg, #f87171 0%, #f87171 42%, #2563eb 58%, #1d4ed8 100%);
+      border: 1px solid #1e3a8a;
+      vertical-align: middle;
+    }
+    .litmus-strip-blue-to-red {
+      display: inline-block;
+      width: 30px;
+      height: 10px;
+      border-radius: 3px;
+      background: linear-gradient(90deg, #60a5fa 0%, #60a5fa 42%, #ef4444 58%, #b91c1c 100%);
+      border: 1px solid #991b1b;
+      vertical-align: middle;
+    }
+    .step-tab.active {
+      background: #1e3a8a;
+      color: #ffffff;
+      box-shadow: 0 2px 6px rgba(30, 58, 138, 0.28);
+    }
+    .step-tab.locked {
+      opacity: 0.55;
+      cursor: not-allowed;
+      background: #e2e8f0;
+      color: #64748b;
+    }
+    .flow-slot {
+      min-height: 54px;
+      transition: all 0.18s ease;
+    }
+    .flow-slot.drag-over {
+      border-color: #2563eb !important;
+      background: #dbeafe !important;
+      transform: scale(1.02);
+    }
+    .flow-chip {
+      user-select: none;
+      -webkit-user-select: none;
+      cursor: grab;
+      transition: transform 0.12s ease, box-shadow 0.12s ease;
+    }
+    .flow-chip.selected-chip {
+      ring: 3px;
+      outline: 3px solid #2563eb;
+      background: #eff6ff;
+      transform: scale(1.03);
+    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- ==================== TOP NAVIGATION BAR ==================== -->
+  <header class="bg-slate-900 text-white sticky top-0 z-30 shadow-md">
+    <div class="max-w-7xl mx-auto px-3 sm:px-5 py-2.5 flex flex-wrap items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center text-lg font-bold shadow">
+          🧪
+        </div>
+        <div>
+          <h1 class="text-sm sm:text-base font-bold leading-tight" data-en="F.2 Science: Acids, Alkalis &amp; Litmus Inquiry" data-bi="F.2 Science: Acids, Alkalis &amp; Litmus Inquiry｜中二科學：酸、鹼與石蕊試紙探究">
+            F.2 Science: Acids, Alkalis &amp; Litmus Inquiry
+          </h1>
+          <div class="flex items-center gap-2 text-xs text-slate-300 mt-0.5">
+            <span id="syncStatusPill" class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-200 border border-amber-400/40 font-medium">
+              <span id="syncDot" class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
+              <span id="syncStatusText">Connecting...</span>
+            </span>
+            <span id="studentIdentityBadge" class="hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-slate-800 text-slate-200 border border-slate-700"></span>
+          </div>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-1.5 sm:gap-2">
+        <!-- Language Toggle: Default EN, One-Click Bilingual -->
+        <button id="langToggleBtn" onclick="toggleLanguage()" class="touch-btn px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-xs sm:text-sm font-semibold text-sky-300 flex items-center gap-1.5">
+          <span>🌐</span>
+          <span id="langToggleLabel">EN → EN/中</span>
+        </button>
+
+        <!-- Switch Student Identity -->
+        <button id="switchIdentityBtn" onclick="openLoginModal()" class="touch-btn hidden px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-xs font-medium text-slate-200">
+          <span data-en="Switch" data-bi="切換身分">Switch</span>
+        </button>
+
+        <!-- Teacher Panel Button -->
+        <button id="teacherPanelBtn" onclick="openTeacherAuth()" class="touch-btn px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-xs sm:text-sm font-semibold text-white shadow flex items-center gap-1">
+          <span>👩‍🏫</span>
+          <span id="teacherBtnLabel" data-en="Teacher" data-bi="教師後台">Teacher</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Sync Diagnostic Banner (Only shown on 401/403/404 or offline fallback) -->
+    <div id="firebaseDiagBanner" class="hidden bg-amber-500 text-slate-950 px-4 py-2 text-xs sm:text-sm font-medium">
+      <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2">
+        <span id="firebaseDiagBannerText">Cloud database needs configuration. Using local cross-tab sync fallback.</span>
+        <button onclick="openDiagModal()" class="px-3 py-1 rounded bg-slate-900 text-white text-xs font-semibold hover:bg-slate-800">
+          <span data-en="Fix / Diagnostics" data-bi="診斷與修復">Fix / Diagnostics</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ==================== TEACHER FOCUS PROMPT BANNER ==================== -->
+  <div id="focusPromptBar" class="hidden bg-indigo-50 border-b border-indigo-200 px-4 py-2.5">
+    <div class="max-w-7xl mx-auto flex items-center gap-2 text-indigo-900 text-sm font-semibold">
+      <span class="text-lg">📢</span>
+      <span id="focusPromptText"></span>
+    </div>
+  </div>
+
+  <!-- ==================== HANDS-ON LAB PAUSE OVERLAY (STUDENT ONLY) ==================== -->
+  <div id="pauseOverlay" class="hidden fixed inset-0 z-40 bg-slate-900/92 backdrop-blur-sm flex items-center justify-center p-6 text-white">
+    <div class="max-w-lg w-full bg-slate-800/90 border border-slate-600 rounded-3xl p-8 text-center shadow-2xl">
+      <div class="text-6xl mb-4">🧪</div>
+      <h2 class="text-2xl sm:text-3xl font-extrabold text-sky-300 mb-3" data-en="Hands-On Lab Time!" data-bi="Hands-On Lab Time!｜實體實驗時間！">
+        Hands-On Lab Time!
+      </h2>
+      <p class="text-slate-200 text-base sm:text-lg leading-relaxed mb-5" data-en="Put down your iPad and focus on testing Solutions A, B, and C carefully. Your teacher will unlock the screen when it is time to record." data-bi="Put down your iPad and focus on testing Solutions A, B, and C carefully.<br>請先放下 iPad，專心完成溶液 A、B、C 的實體實驗，待老師解鎖畫面後再作記錄。">
+        Put down your iPad and focus on testing Solutions A, B, and C carefully. Your teacher will unlock the screen when it is time to record.
+      </p>
+      <div class="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-slate-700 text-amber-300 text-sm font-semibold">
+        <span>🔒</span>
+        <span data-en="Waiting for teacher to unlock..." data-bi="等待老師解鎖畫面...">Waiting for teacher to unlock...</span>
+      </div>
+      <div class="mt-6">
+        <button onclick="openTeacherAuth()" class="text-xs text-slate-400 underline hover:text-white">
+          <span data-en="Teacher Login" data-bi="教師登入">Teacher Login</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MAIN CONTENT CONTAINER ==================== -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-5 py-4 sm:py-6">
+
+    <!-- ==================== STUDENT PANEL ==================== -->
+    <section id="studentPanel" class="space-y-5">
+
+      <!-- Core Inquiry Question Banner -->
+      <div class="bg-gradient-to-r from-blue-700 via-indigo-700 to-slate-800 rounded-2xl p-4 sm:p-5 text-white shadow-md">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <div class="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-sky-200 bg-white/10 px-2.5 py-1 rounded-full mb-2">
+              <span>🔍</span>
+              <span data-en="Core Inquiry Question" data-bi="Core Inquiry Question｜核心探究問題">Core Inquiry Question</span>
+            </div>
+            <h2 class="text-lg sm:text-xl font-extrabold leading-snug" data-en="Can ONE colour of litmus paper alone accurately identify all 3 unknown solutions (A, B, and C)?" data-bi="Can ONE colour of litmus paper alone accurately identify all 3 unknown solutions (A, B, and C)?<br><span class='text-sky-200 text-base font-semibold'>單靠一種顏色的石蕊試紙，能否準確分辨 3 種未知溶液（A、B、C）？</span>">
+              Can ONE colour of litmus paper alone accurately identify all 3 unknown solutions (A, B, and C)?
+            </h2>
+          </div>
+          <div class="flex items-center gap-2 text-xs sm:text-sm bg-white/10 px-3 py-2 rounded-xl border border-white/15">
+            <span>🍋 <span data-en="Acidic" data-bi="酸性">Acidic</span></span>
+            <span class="opacity-40">|</span>
+            <span>🧼 <span data-en="Alkaline" data-bi="鹼性">Alkaline</span></span>
+            <span class="opacity-40">|</span>
+
+            <span>❓ <span data-en="Not Identified" data-bi="未判斷">Not Identified</span></span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 5-Step Navigation Bar -->
+      <nav class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1" id="studentStepNav">
+        <button id="tabBtn1" onclick="switchStudentStep(1)" class="step-tab touch-btn flex-shrink-0 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold border border-slate-300 bg-white text-slate-700 flex items-center gap-1.5">
+          <span>1️⃣</span>
+          <span data-en="Round 1: Red Litmus" data-bi="1. 首輪：紅石蕊試紙">Round 1: Red Litmus</span>
+          <span id="lockIcon1" class="hidden">🔒</span>
+        </button>
+        <button id="tabBtn2" onclick="switchStudentStep(2)" class="step-tab touch-btn flex-shrink-0 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold border border-slate-300 bg-white text-slate-700 flex items-center gap-1.5">
+          <span>2️⃣</span>
+          <span data-en="Peer Review Wall" data-bi="2. 跨組互評牆">Peer Review Wall</span>
+          <span id="lockIcon2">🔒</span>
+        </button>
+        <button id="tabBtn3" onclick="switchStudentStep(3)" class="step-tab touch-btn flex-shrink-0 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold border border-slate-300 bg-white text-slate-700 flex items-center gap-1.5">
+          <span>3️⃣</span>
+          <span data-en="Round 2: Blue Litmus &amp; Growth" data-bi="3. 次輪：藍試紙驗證與成長">Round 2: Blue Litmus &amp; Growth</span>
+          <span id="lockIcon3">🔒</span>
+        </button>
+        <button id="tabBtn4" onclick="switchStudentStep(4)" class="step-tab touch-btn flex-shrink-0 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold border border-slate-300 bg-white text-slate-700 flex items-center gap-1.5">
+          <span>4️⃣</span>
+          <span data-en="5-Min Mastery Quiz" data-bi="4. 最後 5 分鐘小測">5-Min Mastery Quiz</span>
+          <span id="lockIcon4">🔒</span>
+        </button>
+        <button id="tabBtn5" onclick="switchStudentStep(5)" class="step-tab touch-btn flex-shrink-0 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold border border-slate-300 bg-white text-slate-700 flex items-center gap-1.5">
+          <span>5️⃣</span>
+          <span data-en="Flowchart Challenge" data-bi="5. 拔尖流程圖挑戰">Flowchart Challenge</span>
+          <span id="lockIcon5">🔒</span>
+        </button>
+      </nav>
+
+      <!-- ==================== STEP 1: ROUND 1 (RED LITMUS ONLY) ==================== -->
+      <div id="stepView1" class="space-y-5">
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-6">
+          <div class="flex flex-wrap items-start justify-between gap-3 mb-4">
+            <div>
+              <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-rose-50 text-rose-700 border border-rose-200 text-xs font-bold mb-1.5">
+                <span class="litmus-strip-red"></span>
+                <span data-en="Trial 1 Discovery (v1) • Embracing Mistakes" data-bi="初步嘗試 (v1) • 容錯文化：歡迎呈現初步推論">Trial 1 Discovery (v1) • Embracing Mistakes</span>
+              </div>
+              <h3 class="text-lg font-extrabold text-slate-900" data-en="Round 1: Test Solutions A, B, and C with RED Litmus Paper ONLY" data-bi="首輪探究：只用「紅石蕊試紙」測試未知溶液 A、B、C">
+                Round 1: Test Solutions A, B, and C with RED Litmus Paper ONLY
+              </h3>
+              <p class="text-sm text-slate-600 mt-1" data-en="Record the colour change of red litmus paper for each solution, then choose your best conclusion. If you cannot be sure yet, choose 'Not Identified'." data-bi="記錄紅石蕊試紙在各溶液中的顏色變化，再選擇你的初步結論。如未能肯定，可選擇「未判斷 (Not Identified)」。">
+                Record the colour change of red litmus paper for each solution, then choose your best conclusion. If you cannot be sure yet, choose 'Not Identified'.
+              </p>
+            </div>
+            <div id="r1SavedBadge" class="hidden px-3 py-1.5 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-bold">
+              ✅ <span data-en="Round 1 Submitted" data-bi="已提交首輪記錄">Round 1 Submitted</span>
+            </div>
+          </div>
+
+          <!-- Solutions A, B, C Cards -->
+          <div id="round1Matrix" class="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <!-- Populated by JS -->
+          </div>
+
+          <!-- Round 1 Drag & Drop Sentence Builder -->
+          <div class="mt-6 bg-slate-50 rounded-2xl p-4 sm:p-5 border border-slate-200">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-1.5">
+              <label class="block text-sm font-extrabold text-slate-800" data-en="Group Conclusion Builder (v1): Drag &amp; Drop blocks to form your explanation" data-bi="小組初步結論組裝 (v1)：拖放積木拼出你的科學解釋">
+                Group Conclusion Builder (v1): Drag &amp; Drop blocks to form your explanation
+              </label>
+              <button type="button" onclick="resetR1SentenceBuilder()" class="px-2.5 py-1 rounded-lg bg-white hover:bg-slate-100 text-slate-600 border border-slate-300 text-xs font-bold">
+                🔄 <span data-en="Clear Sentences" data-bi="清除句子">Clear Sentences</span>
+              </button>
+            </div>
+            <p class="text-xs text-slate-500 mb-3" data-en="Drag any block into a dashed box (or tap a block, then tap a box on iPad). Tap a filled box to remove it." data-bi="將下方積木拖入虛線框（在 iPad 上可先點選積木，再點虛線框）；點選已填格子即可移除。">
+              Drag any block into a dashed box (or tap a block, then tap a box on iPad). Tap a filled box to remove it.
+            </p>
+
+            <!-- Draggable Word/Phrase Component Bank -->
+            <div id="r1SentenceBank" class="space-y-2.5 bg-white rounded-xl p-3 border border-slate-200 mb-4">
+              <!-- Populated by JS -->
+            </div>
+
+            <!-- Three Uniform Sentence Drop-Zone Frames -->
+            <div class="space-y-3">
+              <!-- Sentence 1 -->
+              <div class="bg-white rounded-xl p-3.5 border border-slate-200 shadow-sm">
+                <div class="text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-2" data-en="Sentence 1" data-bi="句子 1">
+                  Sentence 1
+                </div>
+                <div class="flex flex-wrap items-center gap-2 text-sm font-semibold text-slate-800">
+                  <div id="r1Slot1" onclick="handleR1SlotTap(1)" ondragover="handleR1DragOver(event)" ondragleave="handleR1DragLeave(event)" ondrop="handleR1Drop(event, 1)" class="flow-slot min-w-[130px] px-3 py-2 border-2 border-dashed border-purple-300 rounded-xl bg-purple-50/40 flex items-center justify-center text-xs text-purple-500 font-bold cursor-pointer">
+                    + Solution
+                  </div>
+                  <div id="r1Slot2" onclick="handleR1SlotTap(2)" ondragover="handleR1DragOver(event)" ondragleave="handleR1DragLeave(event)" ondrop="handleR1Drop(event, 2)" class="flow-slot min-w-[235px] px-3 py-2 border-2 border-dashed border-blue-300 rounded-xl bg-blue-50/40 flex items-center justify-center text-xs text-blue-500 font-bold cursor-pointer">
+                    + Observation
+                  </div>
+                  <span class="text-slate-600 font-extrabold">, so</span>
+                  <div id="r1Slot3" onclick="handleR1SlotTap(3)" ondragover="handleR1DragOver(event)" ondragleave="handleR1DragLeave(event)" ondrop="handleR1Drop(event, 3)" class="flow-slot min-w-[165px] px-3 py-2 border-2 border-dashed border-emerald-300 rounded-xl bg-emerald-50/40 flex items-center justify-center text-xs text-emerald-600 font-bold cursor-pointer">
+                    + Conclusion
+                  </div>
+                  <span class="text-slate-600 font-extrabold">.</span>
+                </div>
+              </div>
+
+              <!-- Sentence 2 -->
+              <div class="bg-white rounded-xl p-3.5 border border-slate-200 shadow-sm">
+                <div class="text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-2" data-en="Sentence 2" data-bi="句子 2">
+                  Sentence 2
+                </div>
+                <div class="flex flex-wrap items-center gap-2 text-sm font-semibold text-slate-800">
+                  <div id="r1Slot4" onclick="handleR1SlotTap(4)" ondragover="handleR1DragOver(event)" ondragleave="handleR1DragLeave(event)" ondrop="handleR1Drop(event, 4)" class="flow-slot min-w-[130px] px-3 py-2 border-2 border-dashed border-purple-300 rounded-xl bg-purple-50/40 flex items-center justify-center text-xs text-purple-500 font-bold cursor-pointer">
+                    + Solution
+                  </div>
+                  <div id="r1Slot5" onclick="handleR1SlotTap(5)" ondragover="handleR1DragOver(event)" ondragleave="handleR1DragLeave(event)" ondrop="handleR1Drop(event, 5)" class="flow-slot min-w-[235px] px-3 py-2 border-2 border-dashed border-blue-300 rounded-xl bg-blue-50/40 flex items-center justify-center text-xs text-blue-500 font-bold cursor-pointer">
+                    + Observation
+                  </div>
+                  <span class="text-slate-600 font-extrabold">, so</span>
+                  <div id="r1Slot6" onclick="handleR1SlotTap(6)" ondragover="handleR1DragOver(event)" ondragleave="handleR1DragLeave(event)" ondrop="handleR1Drop(event, 6)" class="flow-slot min-w-[165px] px-3 py-2 border-2 border-dashed border-emerald-300 rounded-xl bg-emerald-50/40 flex items-center justify-center text-xs text-emerald-600 font-bold cursor-pointer">
+                    + Conclusion
+                  </div>
+                  <span class="text-slate-600 font-extrabold">.</span>
+                </div>
+              </div>
+
+              <!-- Sentence 3 -->
+              <div class="bg-white rounded-xl p-3.5 border border-slate-200 shadow-sm">
+                <div class="text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-2" data-en="Sentence 3" data-bi="句子 3">
+                  Sentence 3
+                </div>
+                <div class="flex flex-wrap items-center gap-2 text-sm font-semibold text-slate-800">
+                  <div id="r1Slot7" onclick="handleR1SlotTap(7)" ondragover="handleR1DragOver(event)" ondragleave="handleR1DragLeave(event)" ondrop="handleR1Drop(event, 7)" class="flow-slot min-w-[130px] px-3 py-2 border-2 border-dashed border-purple-300 rounded-xl bg-purple-50/40 flex items-center justify-center text-xs text-purple-500 font-bold cursor-pointer">
+                    + Solution
+                  </div>
+                  <div id="r1Slot8" onclick="handleR1SlotTap(8)" ondragover="handleR1DragOver(event)" ondragleave="handleR1DragLeave(event)" ondrop="handleR1Drop(event, 8)" class="flow-slot min-w-[235px] px-3 py-2 border-2 border-dashed border-blue-300 rounded-xl bg-blue-50/40 flex items-center justify-center text-xs text-blue-500 font-bold cursor-pointer">
+                    + Observation
+                  </div>
+                  <span class="text-slate-600 font-extrabold">, so</span>
+                  <div id="r1Slot9" onclick="handleR1SlotTap(9)" ondragover="handleR1DragOver(event)" ondragleave="handleR1DragLeave(event)" ondrop="handleR1Drop(event, 9)" class="flow-slot min-w-[165px] px-3 py-2 border-2 border-dashed border-emerald-300 rounded-xl bg-emerald-50/40 flex items-center justify-center text-xs text-emerald-600 font-bold cursor-pointer">
+                    + Conclusion
+                  </div>
+                  <span class="text-slate-600 font-extrabold">.</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Live Sentence Preview -->
+            <div class="mt-3 p-3 rounded-xl bg-indigo-50/70 border border-indigo-200">
+              <div class="text-[11px] font-bold text-indigo-700 mb-0.5" data-en="📝 Your Built Conclusion:" data-bi="📝 已組裝的英文結論預覽：">📝 Your Built Conclusion:</div>
+              <div id="r1SentencePreview" class="text-sm font-semibold text-slate-800 whitespace-pre-line leading-relaxed space-y-1">
+                (Drag or tap blocks above to build your conclusion...)
+              </div>
+            </div>
+
+            <div class="mt-4 flex flex-wrap items-center justify-between gap-3">
+              <span class="text-xs text-slate-500" data-en="💡 Tip: Initial ideas are valuable scientific evidence — you will verify them in Round 2!" data-bi="💡 提示：初步推論是寶貴的科學證據，稍後次輪實驗將進行驗證！">
+                💡 Tip: Initial ideas are valuable scientific evidence — you will verify them in Round 2!
+              </span>
+              <button id="submitR1Btn" onclick="submitRound1()" class="touch-btn px-6 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm shadow-md flex items-center gap-2">
+                <span>📤</span>
+                <span data-en="Submit Round 1 (v1)" data-bi="提交首輪結果 (v1)">Submit Round 1 (v1)</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ==================== STEP 2: PEER REVIEW WALL ==================== -->
+      <div id="stepView2" class="hidden space-y-4">
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-6">
+          <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+            <div>
+              <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200 text-xs font-bold mb-1">
+                <span>💬</span>
+                <span data-en="Embracing Mistakes • Cross-Group Peer Review" data-bi="容錯文化 • 跨組即時互評牆">Embracing Mistakes • Cross-Group Peer Review</span>
+              </div>
+              <h3 class="text-lg font-extrabold text-slate-900" data-en="Class Round 1 Findings — Spot Patterns &amp; Logic Traps!" data-bi="全班首輪結果一覽 — 一起找出數據分歧與邏輯盲點！">
+                Class Round 1 Findings — Spot Patterns &amp; Logic Traps!
+              </h3>
+              <p class="text-sm text-slate-600 mt-0.5" data-en="Compare how other groups interpreted 'Remains Red'. Give a Like or leave a constructive science comment!" data-bi="比較其他組別如何解讀「保持紅色（不變色）」。點讚或留下具建設性的科學評論！">
+                Compare how other groups interpreted 'Remains Red'. Give a Like or leave a constructive science comment!
+              </p>
+            </div>
+            <div id="peerWallProgress" class="px-3 py-1.5 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold border border-slate-200">
+              0 / 9 Groups
+            </div>
+          </div>
+
+          <div id="peerWallGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            <!-- Populated by JS -->
+          </div>
+        </div>
+      </div>
+
+      <!-- ==================== STEP 3: ROUND 2 (BLUE LITMUS & VISIBLE GROWTH) ==================== -->
+      <div id="stepView3" class="hidden space-y-5">
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-6">
+          <div class="flex flex-wrap items-start justify-between gap-3 mb-4">
+            <div>
+              <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-bold mb-1.5">
+                <span class="litmus-strip-blue"></span>
+                <span data-en="Visible Growth (v1 → v2) • Second-Paper Verification" data-bi="看得見的成長 (v1 → v2) • 次輪藍試紙驗證">Visible Growth (v1 → v2) • Second-Paper Verification</span>
+              </div>
+              <h3 class="text-lg font-extrabold text-slate-900" data-en="Round 2: Verify with BLUE Litmus Paper &amp; Finalise Conclusions" data-bi="次輪驗證：加入「藍石蕊試紙」並確認或修正結論">
+                Round 2: Verify with BLUE Litmus Paper &amp; Finalise Conclusions
+              </h3>
+              <p class="text-sm text-slate-600 mt-1" data-en="Test Solutions A, B, and C with BLUE litmus paper. Combine both papers' evidence to update your conclusions. If a solution shows no colour change in BOTH papers, select 'Not Identified'." data-bi="用藍石蕊試紙測試溶液 A、B、C，結合紅、藍兩張試紙的實證更新結論。若溶液在兩張試紙均沒有變色，請繼續選擇「未判斷 (Not Identified)」。">
+                Test Solutions A, B, and C with BLUE litmus paper. Combine both papers' evidence to update your conclusions. If a solution shows no colour change in BOTH papers, select 'Not Identified'.
+              </p>
+            </div>
+            <div id="r2SavedBadge" class="hidden px-3 py-1.5 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-bold">
+              🌟 <span data-en="Round 2 Verified" data-bi="已完成次輪驗證">Round 2 Verified</span>
+            </div>
+          </div>
+
+          <!-- Flexible Mode Selector: Mode A (Confirm & Complete) vs Mode B (Revise v1 -> v2) -->
+          <div class="bg-slate-50 rounded-2xl p-3.5 border border-slate-200 mb-5">
+            <div class="text-xs font-bold text-slate-700 mb-2" data-en="How did Round 2 change your group's thinking?" data-bi="經過互評與次輪測試，你們小組的想法有什麼變化？">
+              How did Round 2 change your group's thinking?
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <button id="modeConfirmBtn" onclick="setGrowthMode('confirm')" class="touch-btn text-left p-3 rounded-xl border-2 border-emerald-500 bg-emerald-50 transition">
+                <div class="font-bold text-sm text-emerald-900 flex items-center gap-1.5">
+                  <span>✅</span>
+                  <span data-en="Mode A: Confirmed &amp; Completed (v1 Accurate)" data-bi="模式 A：確認首輪正確並補全次輪結果">Mode A: Confirmed &amp; Completed (v1 Accurate)</span>
+                </div>
+                <div class="text-xs text-emerald-700 mt-0.5" data-en="Our Round 1 results &amp; 'Not Identified' logic were accurate — now we add Blue Litmus evidence." data-bi="我們首輪記錄及「未判斷」推論正確，現加入藍試紙實證完成判斷。">
+                  Our Round 1 results &amp; 'Not Identified' logic were accurate — now we add Blue Litmus evidence.
+                </div>
+              </button>
+              <button id="modeReviseBtn" onclick="setGrowthMode('revise')" class="touch-btn text-left p-3 rounded-xl border-2 border-slate-200 bg-white hover:border-amber-400 transition">
+                <div class="font-bold text-sm text-slate-800 flex items-center gap-1.5">
+                  <span>🔄</span>
+                  <span data-en="Mode B: Revised Thinking (v1 → v2)" data-bi="模式 B：發現誤區並修正結論 (v1 → v2)">Mode B: Revised Thinking (v1 → v2)</span>
+                </div>
+                <div class="text-xs text-slate-600 mt-0.5" data-en="We spotted an over-conclusion or lab mistake in Round 1 and upgraded our conclusion!" data-bi="我們發現了首輪過度推論或實驗誤差，現按實證修正結論！">
+                  We spotted an over-conclusion or lab mistake in Round 1 and upgraded our conclusion!
+                </div>
+              </button>
+            </div>
+          </div>
+
+          <!-- Round 2 A, B, C Verification Cards -->
+          <div id="round2Matrix" class="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <!-- Populated by JS -->
+          </div>
+
+          <!-- Optional Reflection Tags (Shown prominently in Revise mode, optional in Confirm mode) -->
+          <div id="reflectionTagsBox" class="mt-5 bg-amber-50/70 rounded-2xl p-4 border border-amber-200">
+            <div class="text-xs font-bold text-amber-900 mb-2" data-en="Select what helped your group grow (optional):" data-bi="點選促成小組成長的關鍵發現（可多選）：">
+              Select what helped your group grow (optional):
+            </div>
+            <div id="reflectionTagsList" class="flex flex-wrap gap-2"></div>
+          </div>
+
+          <!-- Final Conclusion Builder (v2) — Drag & Drop -->
+          <div class="mt-5 bg-slate-50 rounded-2xl p-4 sm:p-5 border border-slate-200">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-1.5">
+              <label class="block text-sm font-extrabold text-slate-800" data-en="Final Conclusion Builder (v2): Drag &amp; Drop blocks to form your verified sentences" data-bi="最終結論組裝 (v2)：拖放積木拼出結合紅、藍試紙的驗證結論">
+                Final Conclusion Builder (v2): Drag &amp; Drop blocks to form your verified sentences
+              </label>
+              <button type="button" onclick="resetR2SentenceBuilder()" class="px-2.5 py-1 rounded-lg bg-white hover:bg-slate-100 text-slate-600 border border-slate-300 text-xs font-bold">
+                🔄 <span data-en="Clear Sentences" data-bi="清除句子">Clear Sentences</span>
+              </button>
+            </div>
+            <p class="text-xs text-slate-500 mb-3" data-en="Drag any block into a dashed box (or tap a block, then tap a box on iPad). Tap a filled box to remove it." data-bi="將下方積木拖入虛線框（在 iPad 上可先點選積木，再點虛線框）；點選已填格子即可移除。">
+              Drag any block into a dashed box (or tap a block, then tap a box on iPad). Tap a filled box to remove it.
+            </p>
+
+            <!-- Draggable Component Bank (Round 2) -->
+            <div id="r2SentenceBank" class="space-y-2.5 bg-white rounded-xl p-3 border border-slate-200 mb-4">
+              <!-- Populated by JS -->
+            </div>
+
+            <!-- Three Uniform Sentence Drop-Zone Frames -->
+            <div class="space-y-3">
+              <!-- Sentence 1 -->
+              <div class="bg-white rounded-xl p-3.5 border border-slate-200 shadow-sm">
+                <div class="text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-2" data-en="Sentence 1" data-bi="句子 1">
+                  Sentence 1
+                </div>
+                <div class="flex flex-wrap items-center gap-2 text-sm font-semibold text-slate-800">
+                  <div id="r2Slot1" onclick="handleR2SlotTap(1)" ondragover="handleR2DragOver(event)" ondragleave="handleR2DragLeave(event)" ondrop="handleR2Drop(event, 1)" class="flow-slot min-w-[130px] px-3 py-2 border-2 border-dashed border-purple-300 rounded-xl bg-purple-50/40 flex items-center justify-center text-xs text-purple-500 font-bold cursor-pointer">
+                    + Solution
+                  </div>
+                  <div id="r2Slot2" onclick="handleR2SlotTap(2)" ondragover="handleR2DragOver(event)" ondragleave="handleR2DragLeave(event)" ondrop="handleR2Drop(event, 2)" class="flow-slot min-w-[245px] px-3 py-2 border-2 border-dashed border-blue-300 rounded-xl bg-blue-50/40 flex items-center justify-center text-xs text-blue-500 font-bold cursor-pointer">
+                    + Observation
+                  </div>
+                  <span class="text-slate-600 font-extrabold">, so</span>
+                  <div id="r2Slot3" onclick="handleR2SlotTap(3)" ondragover="handleR2DragOver(event)" ondragleave="handleR2DragLeave(event)" ondrop="handleR2Drop(event, 3)" class="flow-slot min-w-[180px] px-3 py-2 border-2 border-dashed border-emerald-300 rounded-xl bg-emerald-50/40 flex items-center justify-center text-xs text-emerald-600 font-bold cursor-pointer">
+                    + Conclusion
+                  </div>
+                  <span class="text-slate-600 font-extrabold">.</span>
+                </div>
+              </div>
+
+              <!-- Sentence 2 -->
+              <div class="bg-white rounded-xl p-3.5 border border-slate-200 shadow-sm">
+                <div class="text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-2" data-en="Sentence 2" data-bi="句子 2">
+                  Sentence 2
+                </div>
+                <div class="flex flex-wrap items-center gap-2 text-sm font-semibold text-slate-800">
+                  <div id="r2Slot4" onclick="handleR2SlotTap(4)" ondragover="handleR2DragOver(event)" ondragleave="handleR2DragLeave(event)" ondrop="handleR2Drop(event, 4)" class="flow-slot min-w-[130px] px-3 py-2 border-2 border-dashed border-purple-300 rounded-xl bg-purple-50/40 flex items-center justify-center text-xs text-purple-500 font-bold cursor-pointer">
+                    + Solution
+                  </div>
+                  <div id="r2Slot5" onclick="handleR2SlotTap(5)" ondragover="handleR2DragOver(event)" ondragleave="handleR2DragLeave(event)" ondrop="handleR2Drop(event, 5)" class="flow-slot min-w-[245px] px-3 py-2 border-2 border-dashed border-blue-300 rounded-xl bg-blue-50/40 flex items-center justify-center text-xs text-blue-500 font-bold cursor-pointer">
+                    + Observation
+                  </div>
+                  <span class="text-slate-600 font-extrabold">, so</span>
+                  <div id="r2Slot6" onclick="handleR2SlotTap(6)" ondragover="handleR2DragOver(event)" ondragleave="handleR2DragLeave(event)" ondrop="handleR2Drop(event, 6)" class="flow-slot min-w-[180px] px-3 py-2 border-2 border-dashed border-emerald-300 rounded-xl bg-emerald-50/40 flex items-center justify-center text-xs text-emerald-600 font-bold cursor-pointer">
+                    + Conclusion
+                  </div>
+                  <span class="text-slate-600 font-extrabold">.</span>
+                </div>
+              </div>
+
+              <!-- Sentence 3 -->
+              <div class="bg-white rounded-xl p-3.5 border border-slate-200 shadow-sm">
+                <div class="text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-2" data-en="Sentence 3" data-bi="句子 3">
+                  Sentence 3
+                </div>
+                <div class="flex flex-wrap items-center gap-2 text-sm font-semibold text-slate-800">
+                  <div id="r2Slot7" onclick="handleR2SlotTap(7)" ondragover="handleR2DragOver(event)" ondragleave="handleR2DragLeave(event)" ondrop="handleR2Drop(event, 7)" class="flow-slot min-w-[130px] px-3 py-2 border-2 border-dashed border-purple-300 rounded-xl bg-purple-50/40 flex items-center justify-center text-xs text-purple-500 font-bold cursor-pointer">
+                    + Solution
+                  </div>
+                  <div id="r2Slot8" onclick="handleR2SlotTap(8)" ondragover="handleR2DragOver(event)" ondragleave="handleR2DragLeave(event)" ondrop="handleR2Drop(event, 8)" class="flow-slot min-w-[245px] px-3 py-2 border-2 border-dashed border-blue-300 rounded-xl bg-blue-50/40 flex items-center justify-center text-xs text-blue-500 font-bold cursor-pointer">
+                    + Observation
+                  </div>
+                  <span class="text-slate-600 font-extrabold">, so</span>
+                  <div id="r2Slot9" onclick="handleR2SlotTap(9)" ondragover="handleR2DragOver(event)" ondragleave="handleR2DragLeave(event)" ondrop="handleR2Drop(event, 9)" class="flow-slot min-w-[180px] px-3 py-2 border-2 border-dashed border-emerald-300 rounded-xl bg-emerald-50/40 flex items-center justify-center text-xs text-emerald-600 font-bold cursor-pointer">
+                    + Conclusion
+                  </div>
+                  <span class="text-slate-600 font-extrabold">.</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Live Sentence Preview (Round 2) -->
+            <div class="mt-3 p-3 rounded-xl bg-emerald-50/70 border border-emerald-200">
+              <div class="text-[11px] font-bold text-emerald-800 mb-0.5" data-en="📝 Your Built Final Conclusion (v2):" data-bi="📝 已組裝的最終結論預覽 (v2)：">📝 Your Built Final Conclusion (v2):</div>
+              <div id="r2SentencePreview" class="text-sm font-semibold text-slate-800 whitespace-pre-line leading-relaxed space-y-1">
+                (Drag or tap blocks above to build your final conclusion...)
+              </div>
+            </div>
+
+            <div class="mt-4 flex justify-end">
+              <button id="submitR2Btn" onclick="submitRound2()" class="touch-btn px-6 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm shadow-md flex items-center gap-2">
+                <span>🌟</span>
+                <span data-en="Save Round 2 &amp; Generate Growth Card" data-bi="儲存次輪驗證並生成成長見證卡">Save Round 2 &amp; Generate Growth Card</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Visible Growth Card (Auto-populated after Round 2 save) -->
+        <div id="visibleGrowthCard" class="hidden bg-gradient-to-br from-emerald-50 via-white to-sky-50 rounded-2xl shadow-md border-2 border-emerald-300 p-5">
+          <!-- Populated by JS -->
+        </div>
+      </div>
+
+      <!-- ==================== STEP 4: FINAL 5-MIN MASTERY QUIZ ==================== -->
+      <div id="stepView4" class="hidden space-y-4">
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-6">
+          <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+            <div>
+              <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-purple-50 text-purple-700 border border-purple-200 text-xs font-bold mb-1">
+                <span>🎯</span>
+                <span data-en="Deliberate Practice • Individual Exit Ticket" data-bi="刻意練習 • 最後 5 分鐘個人小測">Deliberate Practice • Individual Exit Ticket</span>
+              </div>
+              <h3 class="text-lg font-extrabold text-slate-900" data-en="Final 5-Min Mastery Quiz (5 Questions)" data-bi="課末 5 分鐘個人刻意練習小測（5 題）">
+                Final 5-Min Mastery Quiz (5 Questions)
+              </h3>
+              <p class="text-sm text-slate-600 mt-0.5" data-en="Answer individually using your Class No. Instant diagnostic feedback will appear right after submission." data-bi="請以個人學號獨立作答，提交後將即時顯示逐題診斷解析。">
+                Answer individually using your Class No. Instant diagnostic feedback will appear right after submission.
+              </p>
+            </div>
+            <div id="quizScoreBadge" class="hidden px-4 py-2 rounded-xl bg-purple-600 text-white font-extrabold text-sm shadow"></div>
+          </div>
+
+          <div id="quizContainer" class="space-y-4">
+            <!-- Populated by JS -->
+          </div>
+
+          <div class="mt-6 flex flex-wrap items-center justify-between gap-3">
+            <span class="text-xs text-slate-500" id="quizIdentityHint"></span>
+            <button id="submitQuizBtn" onclick="submitQuiz()" class="touch-btn px-6 py-2.5 rounded-xl bg-purple-600 hover:bg-purple-700 text-white font-bold text-sm shadow-md flex items-center gap-2">
+              <span>✅</span>
+              <span data-en="Submit My 5-Min Quiz" data-bi="提交個人 5 分鐘小測">Submit My 5-Min Quiz</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- ==================== STEP 5: ENRICHMENT FLOWCHART BUILDER ==================== -->
+      <div id="stepView5" class="hidden space-y-4">
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-6">
+          <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+            <div>
+              <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-sky-50 text-sky-700 border border-sky-200 text-xs font-bold mb-1">
+                <span>🧩</span>
+                <span data-en="Enrichment Challenge • Logic Flowchart" data-bi="拔尖延伸挑戰 • 邏輯流程圖">Enrichment Challenge • Logic Flowchart</span>
+              </div>
+              <h3 class="text-lg font-extrabold text-slate-900" data-en="Build the Acid–Alkali–Neutral Identification Flowchart" data-bi="建構「酸、鹼、中性」辨別邏輯流程圖">
+                Build the Acid–Alkali–Neutral Identification Flowchart
+              </h3>
+              <p class="text-sm text-slate-600 mt-0.5" data-en="Drag a block (or tap a block, then tap a dashed box on iPad) to complete the logical decision tree. Check your answer and download it as a revision card!" data-bi="拖放積木（在 iPad 上亦可先點選積木，再點擊虛線框）完成辨別流程圖，核對正確後可一鍵下載作溫習筆記！">
+                Drag a block (or tap a block, then tap a dashed box on iPad) to complete the logical decision tree. Check your answer and download it as a revision card!
+              </p>
+            </div>
+            <div class="flex items-center gap-2">
+              <button onclick="resetFlowchart()" class="touch-btn px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold border border-slate-300">
+                🔄 <span data-en="Reset" data-bi="重設">Reset</span>
+              </button>
+              <button onclick="checkFlowchart()" class="touch-btn px-4 py-1.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs sm:text-sm font-bold shadow">
+                ✅ <span data-en="Check Flowchart" data-bi="核對流程圖">Check Flowchart</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Chip Bank -->
+          <div class="bg-slate-50 rounded-2xl p-3.5 border border-slate-200 mb-5">
+            <div class="text-xs font-bold text-slate-600 mb-2" data-en="Logic Block Bank (6 correct blocks + 2 distractors):" data-bi="邏輯積木庫（含 6 個正確步驟 + 2 個干擾項）：">
+              Logic Block Bank (6 correct blocks + 2 distractors):
+            </div>
+            <div id="flowchartBank" class="flex flex-wrap gap-2">
+              <!-- Populated by JS -->
+            </div>
+          </div>
+
+          <!-- Flowchart Visual Tree -->
+          <div class="bg-gradient-to-b from-slate-50 to-white rounded-2xl border border-slate-200 p-4 sm:p-6 overflow-x-auto">
+            <div class="min-w-[600px] flex flex-col items-center">
+              <!-- Root -->
+              <div class="px-5 py-2.5 rounded-xl bg-slate-900 text-white font-bold text-sm shadow">
+                🧪 <span data-en="Unknown Solution (A, B, or C)" data-bi="未知溶液 (A、B 或 C)">Unknown Solution (A, B, or C)</span>
+              </div>
+              <div class="w-0.5 h-5 bg-slate-400"></div>
+              <div class="text-slate-400 text-xs leading-none">▼</div>
+
+              <!-- Slot 1 -->
+              <div class="w-72 mt-1">
+                <div class="text-[11px] font-bold text-center text-slate-500 mb-1" data-en="Step 1 Test" data-bi="第一步測試">Step 1 Test</div>
+                <div id="flowSlot1" data-slot="1" onclick="handleSlotTap(1)" ondragover="handleDragOver(event)" ondragleave="handleDragLeave(event)" ondrop="handleDrop(event, 1)" class="flow-slot border-2 border-dashed border-slate-400 rounded-xl bg-white p-2.5 flex items-center justify-center text-xs text-slate-400 font-semibold text-center cursor-pointer">
+                  + Tap / Drop Step 1
+                </div>
+              </div>
+
+              <!-- Split Line 1 -->
+              <div class="w-0.5 h-5 bg-slate-400"></div>
+              <div class="w-[64%] h-0.5 bg-slate-400"></div>
+
+              <div class="w-full grid grid-cols-2 gap-6">
+                <!-- Left Branch: Turns Blue -->
+                <div class="flex flex-col items-center">
+                  <div class="w-0.5 h-4 bg-blue-500"></div>
+                  <div class="px-3 py-1 rounded-full bg-blue-100 text-blue-800 border border-blue-300 text-xs font-bold mb-2">
+                    <span class="litmus-strip-red-to-blue mr-1"></span>
+                    <span data-en="Turns Blue" data-bi="變藍色">Turns Blue</span>
+                  </div>
+                  <div class="w-full max-w-[230px]">
+                    <div id="flowSlot2" data-slot="2" onclick="handleSlotTap(2)" ondragover="handleDragOver(event)" ondragleave="handleDragLeave(event)" ondrop="handleDrop(event, 2)" class="flow-slot border-2 border-dashed border-slate-400 rounded-xl bg-white p-2.5 flex items-center justify-center text-xs text-slate-400 font-semibold text-center cursor-pointer">
+                      + Tap / Drop Conclusion
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Right Branch: Remains Red -->
+                <div class="flex flex-col items-center">
+                  <div class="w-0.5 h-4 bg-rose-500"></div>
+                  <div class="px-3 py-1 rounded-full bg-rose-100 text-rose-800 border border-rose-300 text-xs font-bold mb-2">
+                    <span class="litmus-strip-red mr-1"></span>
+                    <span data-en="Remains Red" data-bi="保持紅色">Remains Red</span>
+                  </div>
+                  <!-- Slot 3 -->
+                  <div class="w-full max-w-[250px]">
+                    <div id="flowSlot3" data-slot="3" onclick="handleSlotTap(3)" ondragover="handleDragOver(event)" ondragleave="handleDragLeave(event)" ondrop="handleDrop(event, 3)" class="flow-slot border-2 border-dashed border-slate-400 rounded-xl bg-white p-2.5 flex items-center justify-center text-xs text-slate-400 font-semibold text-center cursor-pointer">
+                      + Tap / Drop Status
+                    </div>
+                  </div>
+
+                  <div class="w-0.5 h-4 bg-slate-400"></div>
+                  <div class="text-slate-400 text-xs leading-none">▼</div>
+
+                  <!-- Slot 4 -->
+                  <div class="w-full max-w-[250px] mt-1">
+                    <div class="text-[11px] font-bold text-center text-slate-500 mb-1" data-en="Step 2 Verification" data-bi="第二步驗證">Step 2 Verification</div>
+                    <div id="flowSlot4" data-slot="4" onclick="handleSlotTap(4)" ondragover="handleDragOver(event)" ondragleave="handleDragLeave(event)" ondrop="handleDrop(event, 4)" class="flow-slot border-2 border-dashed border-slate-400 rounded-xl bg-white p-2.5 flex items-center justify-center text-xs text-slate-400 font-semibold text-center cursor-pointer">
+                      + Tap / Drop Step 2
+                    </div>
+                  </div>
+
+                  <!-- Split Line 2 -->
+                  <div class="w-0.5 h-4 bg-slate-400"></div>
+                  <div class="w-[70%] h-0.5 bg-slate-400"></div>
+
+                  <div class="w-full grid grid-cols-2 gap-3">
+                    <!-- Sub-left: Turns Red -->
+                    <div class="flex flex-col items-center">
+                      <div class="w-0.5 h-3 bg-rose-500"></div>
+                      <div class="px-2 py-0.5 rounded-full bg-rose-100 text-rose-800 border border-rose-300 text-[11px] font-bold mb-1.5 text-center">
+                        <span class="litmus-strip-blue-to-red mr-0.5"></span>
+                        <span data-en="Turns Red" data-bi="變紅">Turns Red</span>
+                      </div>
+                      <div id="flowSlot5" data-slot="5" onclick="handleSlotTap(5)" ondragover="handleDragOver(event)" ondragleave="handleDragLeave(event)" ondrop="handleDrop(event, 5)" class="flow-slot w-full border-2 border-dashed border-slate-400 rounded-xl bg-white p-2 flex items-center justify-center text-xs text-slate-400 font-semibold text-center cursor-pointer">
+                        + Conclusion
+                      </div>
+                    </div>
+
+                    <!-- Sub-right: Remains Blue -->
+                    <div class="flex flex-col items-center">
+                      <div class="w-0.5 h-3 bg-blue-500"></div>
+                      <div class="px-2 py-0.5 rounded-full bg-blue-100 text-blue-800 border border-blue-300 text-[11px] font-bold mb-1.5 text-center">
+                        <span class="litmus-strip-blue mr-0.5"></span>
+                        <span data-en="Remains Blue" data-bi="保持藍">Remains Blue</span>
+                      </div>
+                      <div id="flowSlot6" data-slot="6" onclick="handleSlotTap(6)" ondragover="handleDragOver(event)" ondragleave="handleDragLeave(event)" ondrop="handleDrop(event, 6)" class="flow-slot w-full border-2 border-dashed border-slate-400 rounded-xl bg-white p-2 flex items-center justify-center text-xs text-slate-400 font-semibold text-center cursor-pointer">
+                        + Conclusion
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Flowchart Feedback & Download -->
+          <div id="flowchartFeedback" class="hidden mt-4 p-4 rounded-xl border text-sm font-semibold flex flex-wrap items-center justify-between gap-3">
+            <span id="flowchartFeedbackText"></span>
+            <button id="downloadFlowBtn" onclick="downloadFlowchartImage()" class="hidden touch-btn px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold shadow flex items-center gap-1.5">
+              <span>⬇️</span>
+              <span data-en="Download Revision Card (PNG)" data-bi="下載溫習流程圖 (PNG)">Download Revision Card (PNG)</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TEACHER PANEL (PASSWORD-PROTECTED) ==================== -->
+    <section id="teacherPanel" class="hidden space-y-5">
+      <!-- Teacher Top Bar -->
+      <div class="bg-slate-900 text-white rounded-2xl p-4 sm:p-5 shadow-lg">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+          <div>
+            <div class="text-xs uppercase tracking-wider text-sky-300 font-bold">Teacher Command Centre • 教師即時診斷後台</div>
+            <h2 class="text-lg sm:text-xl font-extrabold">F.2 Acid &amp; Alkali ESR Dashboard</h2>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button onclick="openDiagModal()" class="touch-btn px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-xs font-semibold text-sky-300">
+              🔧 Firebase Diagnostics
+            </button>
+            <button onclick="exportClassCSV()" class="touch-btn px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-xs font-bold text-white">
+              📥 Export CSV
+            </button>
+            <button onclick="exitTeacherPanel()" class="touch-btn px-3.5 py-1.5 rounded-xl bg-white text-slate-900 hover:bg-slate-100 text-xs font-bold">
+              ← Student View
+            </button>
+          </div>
+        </div>
+
+        <!-- Live Class Activity Pills -->
+        <div class="flex flex-wrap items-center gap-2 mb-4" id="teacherClassPills"></div>
+
+        <!-- Per-Class Group Count + Anonymous Mode + Demo Fill + Clear -->
+        <div class="flex flex-wrap items-center gap-2.5 pt-3 border-t border-slate-700 text-xs">
+          <div class="flex items-center gap-1.5 bg-slate-800 px-3 py-1.5 rounded-xl border border-slate-700">
+            <span class="text-slate-300 font-semibold">👥 <span id="groupCountClassLabel">2A</span> Groups:</span>
+            <select id="teacherGroupCountSelect" onchange="updateClassGroupCount(this.value)" class="bg-slate-900 text-white font-bold rounded-lg px-2 py-1 border border-slate-600">
+              <option value="4">4 組</option>
+              <option value="5">5 組</option>
+              <option value="6">6 組</option>
+              <option value="7">7 組</option>
+              <option value="8">8 組</option>
+              <option value="9" selected>9 組</option>
+              <option value="10">10 組</option>
+              <option value="11">11 組</option>
+              <option value="12">12 組</option>
+            </select>
+          </div>
+
+          <button id="anonModeBtn" onclick="toggleAnonymousMode()" class="touch-btn px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 font-bold text-slate-200">
+            🕶️ Anonymous Projection: OFF
+          </button>
+
+          <button onclick="autoFillMissingGroups()" class="touch-btn px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold">
+            ⚡ Auto-Fill Missing Groups (Demo)
+          </button>
+
+          <button onclick="clearClassData()" class="touch-btn px-3 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-bold ml-auto">
+            🗑️ Clear Class Data
+          </button>
+        </div>
+      </div>
+
+      <!-- 5-Stage Pacing Lock Control + Pause iPads + Focus Prompt -->
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-5">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <h3 class="text-base font-extrabold text-slate-900">🎛️ Pacing &amp; Page Lock Controls (<span id="pacingClassLabel">2A</span>)</h3>
+          <div class="flex items-center gap-2">
+            <button onclick="setAllLocks(true)" class="px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-xs font-bold">🔓 Unlock All</button>
+            <button onclick="setAllLocks(false)" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 text-xs font-bold">🔒 Step 1 Only</button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5 mb-4" id="teacherLockGrid">
+          <!-- Populated by JS -->
+        </div>
+
+        <!-- Push Focus Prompt -->
+        <div class="flex flex-wrap gap-2">
+          <input id="teacherFocusInput" type="text" class="flex-1 min-w-[220px] rounded-xl border border-slate-300 px-3 py-2 text-xs sm:text-sm" placeholder="Push live focus prompt to student iPads (e.g. Look at Team Alpha vs Team Beta for Solution A!)" />
+          <button onclick="pushFocusPrompt()" class="touch-btn px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold">📢 Push Prompt</button>
+          <button onclick="clearFocusPrompt()" class="touch-btn px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold">Clear</button>
+        </div>
+      </div>
+
+      <!-- Smart Conflict Detector (ESR Pedagogical Highlight) -->
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-5">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <div>
+            <h3 class="text-base font-extrabold text-slate-900">🚨 Smart Conflict &amp; Misconception Detector</h3>
+            <p class="text-xs text-slate-500">Automatically flags Round 1 single-paper over-conclusions ("Remains Red → Acidic"), logic contradictions, and cross-group discrepancies.</p>
+          </div>
+          <button onclick="openComparisonModal()" class="touch-btn px-3.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow">
+            📽️ Project Anonymous Comparison
+          </button>
+        </div>
+        <div id="conflictDetectorList" class="space-y-2.5">
+          <!-- Populated by JS -->
+        </div>
+      </div>
+
+      <!-- Live Class Group Matrix -->
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-5">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <h3 class="text-base font-extrabold text-slate-900">📊 Live Group Inquiry Matrix (Round 1 → Round 2 Growth)</h3>
+          <span id="teacherMatrixSummary" class="text-xs font-bold text-slate-600"></span>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs sm:text-sm">
+            <thead>
+              <tr class="bg-slate-100 text-slate-700 border-b border-slate-200">
+                <th class="p-2.5 font-bold">Group</th>
+                <th class="p-2.5 font-bold">Round 1: Red Litmus (A / B / C)</th>
+                <th class="p-2.5 font-bold">Round 2: Blue Litmus &amp; Final (A / B / C)</th>
+                <th class="p-2.5 font-bold">Growth &amp; Flowchart</th>
+                <th class="p-2.5 font-bold">Reasoning</th>
+              </tr>
+            </thead>
+            <tbody id="teacherMatrixBody" class="divide-y divide-slate-200">
+              <!-- Populated by JS -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Live 5-Min Quiz Analytics -->
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-5">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+          <div>
+            <h3 class="text-base font-extrabold text-slate-900">🎯 Final 5-Min Deliberate Practice Quiz Analytics</h3>
+            <p class="text-xs text-slate-500">Live per-question accuracy (Green ≥ 75%, Amber 50–74%, Red &lt; 50%) &amp; option distribution.</p>
+          </div>
+          <span id="teacherQuizStats" class="px-3 py-1 rounded-full bg-purple-100 text-purple-800 text-xs font-bold">0 Submissions</span>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+          <div class="bg-slate-50 rounded-xl p-3 border border-slate-200">
+            <canvas id="quizAccuracyChart" height="210"></canvas>
+          </div>
+          <div id="quizOptionBreakdown" class="space-y-2 text-xs">
+            <!-- Populated by JS -->
+          </div>
+        </div>
+
+        <!-- Individual Quiz Roster -->
+        <div class="mt-4 pt-4 border-t border-slate-200">
+          <div class="text-xs font-bold text-slate-700 mb-2">Individual Student Scores (by Class No.):</div>
+          <div id="quizRosterChips" class="flex flex-wrap gap-2"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ==================== MODALS ==================== -->
+
+  <!-- Student Identity Login Modal -->
+  <div id="loginModal" class="fixed inset-0 z-50 bg-slate-900/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-slate-200">
+      <div class="text-center mb-5">
+        <div class="w-14 h-14 mx-auto rounded-2xl bg-blue-100 text-3xl flex items-center justify-center mb-3">🧪</div>
+        <h2 class="text-xl font-extrabold text-slate-900" data-en="Welcome to Science Lab!" data-bi="Welcome to Science Lab!｜歡迎進入科學互動實驗室">
+          Welcome to Science Lab!
+        </h2>
+        <p class="text-xs text-slate-500 mt-1" data-en="Select your Class, Group, and Class No. to join live sync." data-bi="請選擇你的班別、組別及學號以連接即時同步。">
+          Select your Class, Group, and Class No. to join live sync.
+        </p>
+      </div>
+
+      <div class="space-y-3.5">
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1" data-en="Class" data-bi="班別 (Class)">Class</label>
+          <select id="loginClass" onchange="refreshLoginGroupOptions()" class="touch-btn w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm font-bold bg-slate-50">
+            <option value="2A">2A</option>
+            <option value="2B">2B</option>
+            <option value="2C">2C</option>
+            <option value="2D">2D</option>
+            <option value="2E">2E</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">
+            <span data-en="Group" data-bi="組別 (Group)">Group</span>
+            <span id="loginGroupCountHint" class="text-blue-600 font-semibold ml-1">(9 Groups)</span>
+          </label>
+          <select id="loginGroup" class="touch-btn w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm font-bold bg-slate-50"></select>
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1" data-en="Class No. (1–40)" data-bi="學號 (Class No., 1–40)">Class No. (1–40)</label>
+          <input id="loginClassNo" type="number" min="1" max="40" placeholder="e.g. 12" class="touch-btn w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm font-bold bg-slate-50" />
+        </div>
+      </div>
+
+      <button onclick="confirmStudentLogin()" class="touch-btn w-full mt-5 py-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-extrabold text-sm shadow-lg">
+        <span data-en="Enter Inquiry Lab →" data-bi="進入互動探究實驗室 →">Enter Inquiry Lab →</span>
+      </button>
+
+      <div class="mt-4 text-center">
+        <button onclick="openTeacherAuth()" class="text-xs text-indigo-600 hover:underline font-semibold">
+          👩‍🏫 <span data-en="Teacher Dashboard Login" data-bi="教師後台登入">Teacher Dashboard Login</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Teacher Password Modal -->
+  <div id="teacherAuthModal" class="hidden fixed inset-0 z-50 bg-slate-900/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl border border-slate-200">
+      <h3 class="text-lg font-extrabold text-slate-900 mb-1">👩‍🏫 Teacher Access</h3>
+      <p class="text-xs text-slate-500 mb-4">Enter teacher password to open the live command centre.</p>
+      <input id="teacherPwdInput" type="password" onkeydown="if(event.key==='Enter') verifyTeacherPwd()" placeholder="Password" class="touch-btn w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm mb-2" />
+      <div id="teacherPwdError" class="hidden text-xs text-rose-600 font-bold mb-2">Incorrect password. Please try again.</div>
+      <div class="flex gap-2 mt-3">
+        <button onclick="closeModal('teacherAuthModal')" class="touch-btn flex-1 py-2 rounded-xl bg-slate-100 text-slate-700 font-bold text-sm">Cancel</button>
+        <button onclick="verifyTeacherPwd()" class="touch-btn flex-1 py-2 rounded-xl bg-indigo-600 text-white font-bold text-sm">Unlock</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Anonymous Comparison Projection Modal -->
+  <div id="comparisonModal" class="hidden fixed inset-0 z-50 bg-slate-900/85 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-5xl w-full max-h-[90vh] flex flex-col shadow-2xl overflow-hidden">
+      <div class="bg-slate-900 text-white px-6 py-4 flex items-center justify-between">
+        <div>
+          <div class="text-xs text-sky-300 font-bold uppercase tracking-wider">Safe Discussion • Embracing Mistakes</div>
+          <h3 class="text-lg font-extrabold">📽️ Anonymous Round 1 Comparison (Red Litmus Only)</h3>
+        </div>
+        <button onclick="closeModal('comparisonModal')" class="touch-btn px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-sm font-bold">✕ Close</button>
+      </div>
+      <div id="comparisonModalBody" class="p-6 overflow-y-auto space-y-4"></div>
+    </div>
+  </div>
+
+  <!-- Firebase Diagnostics & Fix Modal -->
+  <div id="diagModal" class="hidden fixed inset-0 z-50 bg-slate-900/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-xl w-full max-h-[90vh] overflow-y-auto p-6 shadow-2xl">
+      <div class="flex items-center justify-between mb-3">
+        <h3 class="text-lg font-extrabold text-slate-900">🔧 Firebase Cloud Sync Diagnostics</h3>
+        <button onclick="closeModal('diagModal')" class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 text-sm font-bold">✕</button>
+      </div>
+      <div id="diagStatusBox" class="p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs font-mono whitespace-pre-wrap mb-4"></div>
+
+      <div class="mb-4">
+        <div class="text-xs font-bold text-slate-700 mb-1">Recommended Realtime Database Rules (if 401/403):</div>
+        <pre id="rulesJsonPre" class="p-3 rounded-xl bg-slate-900 text-emerald-300 text-xs overflow-x-auto">{
+  "rules": {
+    "lessons": {
+      ".read": true,
+      ".write": true
+    }
+  }
+}</pre>
+        <button onclick="copyRulesJson()" class="mt-2 px-3 py-1.5 rounded-lg bg-indigo-600 text-white text-xs font-bold hover:bg-indigo-700">📋 Copy Rules JSON</button>
+      </div>
+
+      <div class="border-t border-slate-200 pt-3">
+        <label class="block text-xs font-bold text-slate-700 mb-1">Test Custom Database URL:</label>
+        <div class="flex gap-2">
+          <input id="customDbUrlInput" type="text" placeholder="https://sci-interactive-data-default-rtdb..." class="flex-1 rounded-xl border border-slate-300 px-3 py-2 text-xs" />
+          <button onclick="testCustomDbUrl()" class="px-4 py-2 rounded-xl bg-blue-600 text-white text-xs font-bold">Test &amp; Save</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toastBox" class="fixed bottom-5 right-5 z-50 hidden px-4 py-3 rounded-2xl bg-slate-900 text-white text-sm font-bold shadow-xl border border-slate-700"></div>
+
+  <!-- ==================== JAVASCRIPT ==================== -->
+  <script>
+    // ==================== FIREBASE CONFIG & CONSTANTS ====================
+    const FIREBASE_BASE_CONFIG = {
+      apiKey: "AIzaSyClWy_3U3DGZ5jqmAO44q8m-vUYUUth1nE",
+      authDomain: "sci-interactive-data.firebaseapp.com",
+      projectId: "sci-interactive-data",
+      storageBucket: "sci-interactive-data.firebasestorage.app",
+      messagingSenderId: "480852477684",
+      appId: "1:480852477684:web:569f4d05a84c9df478c0a1",
+      measurementId: "G-CHDXC97KLX"
+    };
+
+    const CANDIDATE_DB_URLS = [
+      "https://sci-interactive-data-default-rtdb.asia-southeast1.firebasedatabase.app",
+      "https://sci-interactive-data-default-rtdb.firebaseio.com",
+      "https://sci-interactive-data-default-rtdb.europe-west1.firebasedatabase.app"
+    ];
+
+    const LESSON_ID = "f2_sci_acid_alkali_esr_v4";
+    const TEACHER_PWD = "swcsciteacher";
+    const DEFAULT_GROUP_COUNT = 9;
+    const CLASSES = ["2A", "2B", "2C", "2D", "2E"];
+    const SOLUTIONS = ["A", "B", "C"];
+    const ANON_NAMES = [
+      "Team Alpha", "Team Beta", "Team Gamma", "Team Delta",
+      "Team Epsilon", "Team Zeta", "Team Eta", "Team Theta",
+      "Team Iota", "Team Kappa", "Team Lambda", "Team Mu"
+    ];
+
+    const LOCAL_FALLBACK_KEY = `sci_fallback_${LESSON_ID}`;
+    const IDENTITY_STORAGE_KEY = `sci_identity_${LESSON_ID}`;
+    const LANG_STORAGE_KEY = `sci_lang_${LESSON_ID}`;
+    const CUSTOM_DB_URL_KEY = "sci_custom_db_url";
+
+    // ==================== STATE ====================
+    let db = null;
+    let activeDbUrl = null;
+    let isCloudConnected = false;
+    let diagLog = [];
+
+    let currentLang = localStorage.getItem(LANG_STORAGE_KEY) || "en"; // Default English-Only!
+    let isTeacherView = false;
+    let teacherActiveClass = "2A";
+    let studentStep = 1;
+
+    let student = {
+      className: "2A",
+      groupId: 1,
+      classNo: ""
+    };
+
+    // Full lesson mirror: { "2A": { groups:{}, peerReviews:{}, quizzes:{}, control:{} }, ... }
+    let lessonData = {};
+
+    // Local draft state for Round 1 & Round 2
+    let r1Draft = {
+      A: { redObs: "", conc: "" },
+      B: { redObs: "", conc: "" },
+      C: { redObs: "", conc: "" }
+    };
+
+    const R1_SENTENCE_CHIPS = [
+      // Solution components (cat: 'sol')
+      { id: "sol_a", cat: "sol", en: "Solution A", bi: "Solution A｜溶液 A" },
+      { id: "sol_b", cat: "sol", en: "Solution B", bi: "Solution B｜溶液 B" },
+      { id: "sol_c", cat: "sol", en: "Solution C", bi: "Solution C｜溶液 C" },
+      // Observation components (cat: 'obs')
+      { id: "obs_blue", cat: "obs", en: "changes red litmus paper from red to blue", bi: "changes red litmus paper from red to blue｜令紅石蕊試紙由紅變藍" },
+      { id: "obs_red", cat: "obs", en: "does not change red litmus paper", bi: "does not change red litmus paper｜沒有改變紅石蕊試紙顏色" },
+      // Conclusion components (cat: 'conc')
+      { id: "conc_alk", cat: "conc", en: "it is alkaline", bi: "it is alkaline｜它是鹼性" },
+      { id: "conc_acid", cat: "conc", en: "it is acidic", bi: "it is acidic｜它是酸性" },
+      { id: "conc_dont_know", cat: "conc", en: "we don't know yet", bi: "we don't know yet｜我們暫時不知道" }
+    ];
+    let r1SentenceSlots = { 1: null, 2: null, 3: null, 4: null, 5: null, 6: null, 7: null, 8: null, 9: null };
+    let selectedR1ChipId = null;
+
+    const R2_SENTENCE_CHIPS = [
+      // Solution components (cat: 'sol')
+      { id: "r2_sol_a", cat: "sol", en: "Solution A", bi: "Solution A｜溶液 A" },
+      { id: "r2_sol_b", cat: "sol", en: "Solution B", bi: "Solution B｜溶液 B" },
+      { id: "r2_sol_c", cat: "sol", en: "Solution C", bi: "Solution C｜溶液 C" },
+      // Observation components (cat: 'obs')
+      { id: "r2_obs_r2b", cat: "obs", en: "changes red litmus paper from red to blue", bi: "changes red litmus paper from red to blue｜令紅石蕊試紙由紅變藍" },
+      { id: "r2_obs_b2r", cat: "obs", en: "changes blue litmus paper from blue to red", bi: "changes blue litmus paper from blue to red｜令藍石蕊試紙由藍變紅" },
+      { id: "r2_obs_none", cat: "obs", en: "does not change both red and blue litmus paper", bi: "does not change both red and blue litmus paper｜沒有改變紅、藍石蕊試紙顏色" },
+      // Conclusion components (cat: 'conc')
+      { id: "r2_conc_alk", cat: "conc", en: "it is alkaline", bi: "it is alkaline｜它是鹼性" },
+      { id: "r2_conc_acid", cat: "conc", en: "it is acidic", bi: "it is acidic｜它是酸性" },
+      { id: "r2_conc_neither", cat: "conc", en: "it is neither acidic nor alkaline", bi: "it is neither acidic nor alkaline｜它既非酸性亦非鹼性" },
+      { id: "r2_conc_dont_know", cat: "conc", en: "we don't know yet", bi: "we don't know yet｜我們暫時不知道" }
+    ];
+    let r2SentenceSlots = { 1: null, 2: null, 3: null, 4: null, 5: null, 6: null, 7: null, 8: null, 9: null };
+    let selectedR2ChipId = null;
+    let r2Draft = {
+      mode: "confirm", // "confirm" | "revise"
+      A: { blueObs: "", conc: "" },
+      B: { blueObs: "", conc: "" },
+      C: { blueObs: "", conc: "" },
+      tags: []
+    };
+
+    // Quiz local answers: { 0: 'A', 1: 'B', ... }
+    let quizDraft = {};
+    let quizChartInstance = null;
+
+    // Flowchart state
+    const FLOW_CHIPS = [
+      { id: "red_litmus", en: "Test with Red Litmus Paper", bi: "Test with Red Litmus Paper｜用紅石蕊試紙測試", icon: "🟥" },
+      { id: "alkaline", en: "Alkaline", bi: "Alkaline｜鹼性", icon: "🧼" },
+      { id: "not_id", en: "Not Identified (Acidic or Neutral)", bi: "Not Identified｜未判斷（酸或中性）", icon: "❓" },
+      { id: "blue_litmus", en: "Test with Blue Litmus Paper", bi: "Test with Blue Litmus Paper｜用藍石蕊試紙測試", icon: "🟦" },
+      { id: "acidic", en: "Acidic", bi: "Acidic｜酸性", icon: "🍋" },
+      { id: "neutral", en: "Neutral", bi: "Neutral｜中性", icon: "💧" },
+      // 2 Distractors
+      { id: "dist_acid_only", en: "Must be Acidic (Stop here)", bi: "Must be Acidic｜必定是酸性（無須再測）", icon: "⚠️" },
+      { id: "dist_red_again", en: "Test with Red Litmus again", bi: "Test with Red Litmus again｜再用紅石蕊試紙重測", icon: "🔁" }
+    ];
+    const FLOW_ANSWER_KEY = {
+      1: "red_litmus",
+      2: "alkaline",
+      3: "not_id",
+      4: "blue_litmus",
+      5: "acidic",
+      6: "neutral"
+    };
+    let flowSlots = { 1: null, 2: null, 3: null, 4: null, 5: null, 6: null };
+    let selectedFlowChipId = null;
+    let flowVerified = false;
+
+    // ==================== PEDAGOGICAL CONTENT ====================
+    const VOCAB_R1 = [
+      { en: "red litmus paper", bi: "紅石蕊試紙" },
+      { en: "turned blue", bi: "變藍" },
+      { en: "remained red", bi: "保持紅色" },
+      { en: "alkaline", bi: "鹼性" },
+      { en: "not alkaline", bi: "不是鹼性" },
+      { en: "not identified", bi: "未能判斷" },
+      { en: "not enough", bi: "不足夠" }
+    ];
+    const STARTERS_R1 = [
+      "Solution ___ turned red litmus paper blue, so it is alkaline.",
+      "Red litmus paper remained red in Solution ___, so we cannot identify it yet.",
+      "One colour of litmus paper is not enough because..."
+    ];
+
+    const VOCAB_R2 = [
+      { en: "blue litmus paper", bi: "藍石蕊試紙" },
+      { en: "turned red", bi: "變紅" },
+      { en: "remained blue", bi: "保持藍色" },
+      { en: "neither acidic nor alkaline", bi: "既非酸性亦非鹼性" },
+      { en: "both red and blue", bi: "紅、藍兩種試紙" },
+      { en: "no colour change", bi: "沒有變色" }
+    ];
+    const STARTERS_R2 = [
+      "Using blue litmus paper, Solution ___ turned it red, so it is acidic.",
+      "Solution ___ caused no colour change in both red and blue litmus paper, so it is neither acidic nor alkaline.",
+      "We need both red and blue litmus papers because..."
+    ];
+
+    const REFLECTION_TAGS = [
+      { id: "single_paper_trap", en: "Realised 'Remains Red' ≠ Acidic alone", bi: "發現「紅試紙不變色」不能直接判為酸性" },
+      { id: "both_unchanged", en: "Discovered one solution kept BOTH papers unchanged", bi: "發現有一種溶液令紅、藍試紙均沒有變色" },
+      { id: "peer_helped", en: "Peer review helped us spot a logic gap", bi: "跨組互評幫助我們發現推論盲點" },
+      { id: "fixed_lab_error", en: "Re-tested cleanly (avoided dropper mixing)", bi: "重新小心測試（避免滴管交叉污染）" }
+    ];
+
+    const PEER_QUICK_TAGS = [
+      { en: "Clear Logic", bi: "推論清晰", icon: "✨" },
+      { en: "Brave Revision", bi: "勇於修正", icon: "🌱" },
+      { en: "Helpful Evidence", bi: "證據充分", icon: "🔬" },
+      { en: "Check 'Remains Red'?", bi: "再想想「不變色」？", icon: "🤔" }
+    ];
+
+    const QUIZ_QUESTIONS = [
+      {
+        id: "q1",
+        en: "1. A student dips RED litmus paper into Unknown Solution X. The paper remains red. What can the student conclude?",
+        bi: "1. 學生把紅石蕊試紙浸入未知溶液 X，試紙保持紅色。學生可以得出甚麼結論？",
+        options: [
+          { key: "A", en: "Solution X must be acidic.", bi: "溶液 X 必定是酸性。" },
+          { key: "B", en: "Solution X must be neutral.", bi: "溶液 X 必定是中性。" },
+          { key: "C", en: "Solution X could be acidic OR neutral (not yet identified).", bi: "溶液 X 可能是酸性或中性（仍未能確定）。" },
+          { key: "D", en: "Solution X must be alkaline.", bi: "溶液 X 必定是鹼性。" }
+        ],
+        answer: "C",
+        expEn: "Both acidic and neutral solutions keep red litmus paper red. You need blue litmus paper to tell them apart!",
+        expBi: "酸性和中性溶液都會令紅石蕊試紙保持紅色，因此必須再用藍石蕊試紙分辨！"
+      },
+      {
+        id: "q2",
+        en: "2. How can you PROVE that an unknown liquid is a neutral solution (e.g. distilled water)?",
+        bi: "2. 如何「證明」一種未知液體是中性溶液（例如蒸餾水）？",
+        options: [
+          { key: "A", en: "Red litmus paper remains red.", bi: "紅石蕊試紙保持紅色即可。" },
+          { key: "B", en: "Blue litmus paper remains blue.", bi: "藍石蕊試紙保持藍色即可。" },
+          { key: "C", en: "BOTH red litmus remains red AND blue litmus remains blue.", bi: "紅石蕊試紙保持紅色，同時藍石蕊試紙保持藍色。" },
+          { key: "D", en: "Red litmus turns blue and blue litmus turns red.", bi: "紅試紙變藍，且藍試紙變紅。" }
+        ],
+        answer: "C",
+        expEn: "Only a neutral solution causes no colour change in BOTH red and blue litmus papers.",
+        expBi: "只有中性溶液會令紅、藍兩種石蕊試紙都保持原色不變。"
+      },
+      {
+        id: "q3",
+        en: "3. Lemon juice (acidic 🍋) and baking soda solution (alkaline 🧼) are tested with BLUE litmus paper. What happens?",
+        bi: "3. 用「藍石蕊試紙」分別測試檸檬汁（酸性 🍋）和梳打水（鹼性 🧼），會有甚麼變化？",
+        options: [
+          { key: "A", en: "Turns red in lemon juice; remains blue in baking soda.", bi: "在檸檬汁中變紅；在梳打水中保持藍色。" },
+          { key: "B", en: "Remains blue in lemon juice; turns red in baking soda.", bi: "在檸檬汁中保持藍色；在梳打水中變紅。" },
+          { key: "C", en: "Turns red in both solutions.", bi: "在兩種溶液中均變紅。" },
+          { key: "D", en: "Remains blue in both solutions.", bi: "在兩種溶液中均保持藍色。" }
+        ],
+        answer: "A",
+        expEn: "Acidic lemon juice turns blue litmus red, while alkaline baking soda keeps blue litmus blue.",
+        expBi: "酸性的檸檬汁令藍試紙變紅；鹼性的梳打水則令藍試紙保持藍色。"
+      },
+      {
+        id: "q4",
+        en: "4. Group 3 used the SAME dropper from an alkaline solution to test distilled water, and red litmus turned blue. What most likely happened?",
+        bi: "4. 第 3 組用完鹼性溶液的同一支滴管去取蒸餾水測試，結果紅試紙變藍。最可能發生了甚麼事？",
+        options: [
+          { key: "A", en: "Distilled water is actually alkaline.", bi: "蒸餾水本身是鹼性的。" },
+          { key: "B", en: "The red litmus paper was expired.", bi: "紅石蕊試紙已經過期。" },
+          { key: "C", en: "Cross-contamination: leftover alkali on the dropper mixed into the water.", bi: "交叉污染：滴管殘留的鹼性溶液混入了蒸餾水。" },
+          { key: "D", en: "Too much water was added.", bi: "加入了太多水。" }
+        ],
+        answer: "C",
+        expEn: "Always use separate clean droppers for each solution to prevent cross-contamination!",
+        expBi: "每種溶液必須使用獨立乾淨的滴管，避免殘留液體造成交叉污染！"
+      },
+      {
+        id: "q5",
+        en: "5. Solutions A, B, and C are one acid, one alkali, and one neutral. Red litmus turns blue in B, and remains red in A and C. Next, you test A with BLUE litmus and it remains blue. What are A and C?",
+        bi: "5. 溶液 A、B、C 分別為酸、鹼、中性各一。紅試紙在 B 變藍，在 A 和 C 保持紅色。接著用藍試紙測 A，藍試紙保持藍色。A 和 C 分別是甚麼？",
+        options: [
+          { key: "A", en: "A is Acidic, C is Neutral.", bi: "A 是酸性，C 是中性。" },
+          { key: "B", en: "A is Neutral, C is Acidic.", bi: "A 是中性，C 是酸性。" },
+          { key: "C", en: "A is Alkaline, C is Acidic.", bi: "A 是鹼性，C 是酸性。" },
+          { key: "D", en: "Cannot be determined without testing C.", bi: "不測 C 就無法判斷。" }
+        ],
+        answer: "B",
+        expEn: "Since B is alkaline, A and C are acidic/neutral. A keeps both red and blue litmus unchanged, so A is neutral — therefore C must be acidic!",
+        expBi: "B 已確認為鹼性；A 令紅、藍試紙均不變色，故 A 是中性，剩下的 C 必定是酸性！"
+      }
+    ];
+
+    // ==================== UTILITIES ====================
+    function escHtml(str) {
+      if (str === null || str === undefined) return "";
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function t(en, bi) {
+      if (currentLang !== "bi") return en;
+      if (!bi) return en;
+      if (/[A-Za-z]{3,}/.test(bi)) return bi;
+      return en.length <= 28 ? `${en} (${bi})` : `${en} ｜ ${bi}`;
+    }
+
+    function showToast(msg) {
+      const box = document.getElementById("toastBox");
+      box.textContent = msg;
+      box.classList.remove("hidden");
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => box.classList.add("hidden"), 2800);
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).classList.add("hidden");
+    }
+
+    function getClassControl(cls) {
+      const c = (lessonData[cls] && lessonData[cls].control) ? lessonData[cls].control : {};
+      return {
+        groupCount: Number(c.groupCount) || DEFAULT_GROUP_COUNT,
+        paused: Boolean(c.paused),
+        step1Unlocked: c.step1Unlocked !== false, // default true
+        step2Unlocked: Boolean(c.step2Unlocked),
+        step3Unlocked: Boolean(c.step3Unlocked),
+        step4Unlocked: Boolean(c.step4Unlocked),
+        step5Unlocked: Boolean(c.step5Unlocked),
+        anonymousMode: Boolean(c.anonymousMode),
+        focusPrompt: c.focusPrompt || ""
+      };
+    }
+
+    function getGroupDisplayName(groupId, anonymousMode) {
+      const idx = Number(groupId) - 1;
+      if (anonymousMode) {
+        return ANON_NAMES[idx] || `Team ${groupId}`;
+      }
+      return currentLang === "bi" ? `Group ${groupId} (第 ${groupId} 組)` : `Group ${groupId}`;
+    }
+
+    function concBadgeHtml(conc) {
+      if (conc === "Acidic") return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-rose-100 text-rose-800 font-bold text-xs">🍋 ${t("Acidic", "酸性")}</span>`;
+      if (conc === "Alkaline") return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-blue-100 text-blue-800 font-bold text-xs">🧼 ${t("Alkaline", "鹼性")}</span>`;
+      if (conc === "Neutral") return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-bold text-xs">💧 ${t("Neutral", "中性")}</span>`;
+      if (conc === "Not Identified") return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 font-bold text-xs">❓ ${t("Not Identified", "未判斷")}</span>`;
+      return `<span class="text-slate-400 text-xs">—</span>`;
+    }
+
+    function obsBadgeHtml(obs) {
+      if (obs === "Turns Blue") return `<span class="inline-flex items-center gap-1 text-xs font-semibold text-blue-700"><span class="litmus-strip-red-to-blue"></span> ${t("Turns Blue", "變藍")}</span>`;
+      if (obs === "Remains Red") return `<span class="inline-flex items-center gap-1 text-xs font-semibold text-rose-700"><span class="litmus-strip-red"></span> ${t("Remains Red", "保持紅")}</span>`;
+      if (obs === "Turns Red") return `<span class="inline-flex items-center gap-1 text-xs font-semibold text-rose-700"><span class="litmus-strip-blue-to-red"></span> ${t("Turns Red", "變紅")}</span>`;
+      if (obs === "Remains Blue") return `<span class="inline-flex items-center gap-1 text-xs font-semibold text-blue-700"><span class="litmus-strip-blue"></span> ${t("Remains Blue", "保持藍")}</span>`;
+      return `<span class="text-slate-400 text-xs">—</span>`;
+    }
+
+    // ==================== LANGUAGE SWITCHING ====================
+    function applyLanguage() {
+      document.querySelectorAll("[data-en]").forEach(el => {
+        const en = el.getAttribute("data-en") || "";
+        const bi = el.getAttribute("data-bi") || "";
+        if (currentLang !== "bi" || !bi) {
+          el.innerHTML = en;
+        } else {
+          const biPlain = bi.replace(/<[^>]+>/g, "");
+          if (/[A-Za-z]{3,}/.test(biPlain)) {
+            el.innerHTML = bi;
+          } else if (en.replace(/<[^>]+>/g, "").length <= 34) {
+            el.innerHTML = `${en} <span class="opacity-85">(${bi})</span>`;
+          } else {
+            el.innerHTML = `${en}<br><span class="text-[0.92em] opacity-85 font-normal">${bi}</span>`;
+          }
+        }
+      });
+      document.getElementById("langToggleLabel").textContent = currentLang === "bi" ? "EN/中 → EN" : "EN → EN/中";
+      renderVocabAndStarters();
+      renderRound1Matrix();
+      renderR1SentenceBuilder();
+      renderRound2Matrix();
+      renderR2SentenceBuilder();
+      renderR2SentenceBuilder();
+      renderReflectionTags();
+      renderPeerWall();
+      renderQuiz();
+      renderFlowchartBank();
+      renderFlowchartSlots();
+      renderVisibleGrowthCard();
+      updateStudentIdentityBadge();
+      setSyncStatus(isCloudConnected ? "cloud" : "local");
+    }
+
+    function toggleLanguage() {
+      currentLang = currentLang === "en" ? "bi" : "en";
+      localStorage.setItem(LANG_STORAGE_KEY, currentLang);
+      applyLanguage();
+      showToast(currentLang === "bi" ? "Switched to Bilingual Mode (中英對照)" : "Switched to English-Only Mode (MOI)");
+    }
+
+    // ==================== FIREBASE MULTI-REGION AUTO-DISCOVERY & SYNC ====================
+    async function initFirebaseWithProbe() {
+      diagLog = [];
+      const customUrl = localStorage.getItem(CUSTOM_DB_URL_KEY);
+      const urlsToTry = customUrl ? [customUrl, ...CANDIDATE_DB_URLS.filter(u => u !== customUrl)] : [...CANDIDATE_DB_URLS];
+
+      for (const url of urlsToTry) {
+        const cleanUrl = url.replace(/\/+$/, "");
+        try {
+          const resp = await fetch(`${cleanUrl}/lessons.json?shallow=true`, { method: "GET" });
+          diagLog.push(`[PROBE] ${cleanUrl} -> HTTP ${resp.status}`);
+          if (resp.ok) {
+            activeDbUrl = cleanUrl;
+            break;
+          } else if (resp.status === 401 || resp.status === 403) {
+            diagLog.push(`  ↳ Permission denied (check Realtime DB rules for /lessons).`);
+          }
+        } catch (err) {
+          diagLog.push(`[PROBE] ${cleanUrl} -> Network error (${err.message})`);
+        }
+      }
+
+      if (activeDbUrl) {
+        try {
+          const config = { ...FIREBASE_BASE_CONFIG, databaseURL: activeDbUrl };
+          const app = firebase.apps.length ? firebase.app() : firebase.initializeApp(config);
+          db = app.database();
+
+          // Subscribe to full lesson root for all-class live dashboard
+          db.ref(`lessons/${LESSON_ID}`).on("value", snap => {
+            lessonData = snap.val() || {};
+            if (!isCloudConnected) {
+              isCloudConnected = true;
+              setSyncStatus("cloud");
+            }
+            onLessonDataUpdated();
+          }, err => {
+            diagLog.push(`[LISTENER ERROR] ${err.message}`);
+            activateLocalFallback("Firebase listener blocked: " + err.message);
+          });
+          return;
+        } catch (e) {
+          diagLog.push(`[SDK INIT ERROR] ${e.message}`);
+        }
+      }
+
+      activateLocalFallback("No reachable Firebase DB returned 200 OK.");
+    }
+
+    function setSyncStatus(mode) {
+      const pill = document.getElementById("syncStatusPill");
+      const dot = document.getElementById("syncDot");
+      const txt = document.getElementById("syncStatusText");
+      const banner = document.getElementById("firebaseDiagBanner");
+
+      if (mode === "cloud") {
+        pill.className = "inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-200 border border-emerald-400/40 font-medium";
+        dot.className = "w-2 h-2 rounded-full bg-emerald-400";
+        txt.textContent = currentLang === "bi" ? "Cloud Sync Active｜雲端同步" : "Cloud Sync Active";
+        banner.classList.add("hidden");
+      } else {
+        pill.className = "inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-200 border border-amber-400/40 font-medium";
+        dot.className = "w-2 h-2 rounded-full bg-amber-400";
+        txt.textContent = currentLang === "bi" ? "Local Sync｜本機同步" : "Local Cross-Tab Sync";
+        banner.classList.remove("hidden");
+      }
+    }
+
+    function activateLocalFallback(reason) {
+      isCloudConnected = false;
+      diagLog.push(`[FALLBACK] ${reason}`);
+      setSyncStatus("local");
+      document.getElementById("firebaseDiagBannerText").textContent =
+        `Cloud sync unavailable (${reason}). Running live cross-tab local sync.`;
+      loadLocalFallback();
+      window.addEventListener("storage", e => {
+        if (e.key === LOCAL_FALLBACK_KEY) {
+          loadLocalFallback();
+        }
+      });
+    }
+
+    function loadLocalFallback() {
+      try {
+        lessonData = JSON.parse(localStorage.getItem(LOCAL_FALLBACK_KEY) || "{}");
+      } catch {
+        lessonData = {};
+      }
+      onLessonDataUpdated();
+    }
+
+    async function writePath(relPath, value) {
+      // relPath example: "2A/groups/1" or "2A/control/step2Unlocked"
+      if (isCloudConnected && db) {
+        await db.ref(`lessons/${LESSON_ID}/${relPath}`).set(value);
+      } else {
+        // Deep set in lessonData and persist to localStorage
+        const parts = relPath.split("/").filter(Boolean);
+        let ref = lessonData;
+        for (let i = 0; i < parts.length - 1; i++) {
+          if (!ref[parts[i]] || typeof ref[parts[i]] !== "object") ref[parts[i]] = {};
+          ref = ref[parts[i]];
+        }
+        if (value === null) {
+          delete ref[parts[parts.length - 1]];
+        } else {
+          ref[parts[parts.length - 1]] = value;
+        }
+        localStorage.setItem(LOCAL_FALLBACK_KEY, JSON.stringify(lessonData));
+        onLessonDataUpdated();
+      }
+    }
+
+    function openDiagModal() {
+      const box = document.getElementById("diagStatusBox");
+      box.textContent = [
+        `Lesson ID: ${LESSON_ID}`,
+        `Status: ${isCloudConnected ? "CONNECTED (" + activeDbUrl + ")" : "LOCAL FALLBACK"}`,
+        `--- Probe Log ---`,
+        ...diagLog
+      ].join("\n");
+      document.getElementById("customDbUrlInput").value = localStorage.getItem(CUSTOM_DB_URL_KEY) || activeDbUrl || CANDIDATE_DB_URLS[0];
+      document.getElementById("diagModal").classList.remove("hidden");
+    }
+
+    function copyRulesJson() {
+      const txt = document.getElementById("rulesJsonPre").textContent;
+      navigator.clipboard.writeText(txt).then(() => showToast("Rules JSON copied!"));
+    }
+
+    async function testCustomDbUrl() {
+      const url = document.getElementById("customDbUrlInput").value.trim().replace(/\/+$/, "");
+      if (!url) return;
+      try {
+        const r = await fetch(`${url}/lessons.json?shallow=true`);
+        if (r.ok) {
+          localStorage.setItem(CUSTOM_DB_URL_KEY, url);
+          showToast("Connected! Reloading with custom DB URL...");
+          setTimeout(() => location.reload(), 800);
+        } else {
+          showToast(`HTTP ${r.status} — Check rules or URL.`);
+        }
+      } catch (e) {
+        showToast("Network error testing URL.");
+      }
+    }
+
+    // ==================== DATA UPDATE HANDLER ====================
+    function onLessonDataUpdated() {
+      refreshLoginGroupOptions();
+      syncStudentControls();
+      loadExistingGroupIntoDraftsIfEmpty();
+      renderPeerWall();
+      renderVisibleGrowthCard();
+      if (isTeacherView) {
+        renderTeacherPanel();
+      }
+    }
+
+    function loadExistingGroupIntoDraftsIfEmpty() {
+      const gData = getMyGroupData();
+      if (!gData) return;
+      if (gData.round1 && !window._r1Touched) {
+        SOLUTIONS.forEach(s => {
+          if (gData.round1[s]) r1Draft[s] = { ...gData.round1[s] };
+        });
+        if (gData.r1SentenceSlots) {
+          r1SentenceSlots = { 1: null, 2: null, 3: null, 4: null, 5: null, 6: null, 7: null, 8: null, 9: null, ...gData.r1SentenceSlots };
+        }
+        renderRound1Matrix();
+        renderR1SentenceBuilder();
+      }
+      if (gData.round1) {
+        document.getElementById("r1SavedBadge").classList.remove("hidden");
+      }
+      if (gData.round2 && !window._r2Touched) {
+        r2Draft.mode = gData.growthMode || "confirm";
+        r2Draft.tags = Array.isArray(gData.reflectionTags) ? [...gData.reflectionTags] : [];
+        SOLUTIONS.forEach(s => {
+          if (gData.round2[s]) r2Draft[s] = { ...gData.round2[s] };
+        });
+        if (gData.r2SentenceSlots) {
+          r2SentenceSlots = { 1: null, 2: null, 3: null, 4: null, 5: null, 6: null, 7: null, 8: null, 9: null, ...gData.r2SentenceSlots };
+        }
+        setGrowthMode(r2Draft.mode, true);
+        renderRound2Matrix();
+        renderR2SentenceBuilder();
+        renderReflectionTags();
+      }
+      if (gData.round2) {
+        document.getElementById("r2SavedBadge").classList.remove("hidden");
+      }
+    }
+
+    function getMyGroupData() {
+      return lessonData[student.className]?.groups?.[student.groupId] || null;
+    }
+
+    // ==================== STUDENT LOGIN & IDENTITY ====================
+    function refreshLoginGroupOptions() {
+      const cls = document.getElementById("loginClass").value;
+      const count = getClassControl(cls).groupCount;
+      document.getElementById("loginGroupCountHint").textContent =
+        currentLang === "bi" ? `(${count} Groups｜共 ${count} 組)` : `(${count} Groups)`;
+      const sel = document.getElementById("loginGroup");
+      const prev = Number(sel.value) || student.groupId || 1;
+      sel.innerHTML = "";
+      for (let i = 1; i <= count; i++) {
+        const opt = document.createElement("option");
+        opt.value = i;
+        opt.textContent = currentLang === "bi" ? `Group ${i} (第 ${i} 組)` : `Group ${i}`;
+        sel.appendChild(opt);
+      }
+      sel.value = prev <= count ? prev : 1;
+    }
+
+    function openLoginModal() {
+      document.getElementById("loginClass").value = student.className;
+      refreshLoginGroupOptions();
+      document.getElementById("loginGroup").value = student.groupId;
+      document.getElementById("loginClassNo").value = student.classNo;
+      document.getElementById("loginModal").classList.remove("hidden");
+    }
+
+    function confirmStudentLogin() {
+      const cls = document.getElementById("loginClass").value;
+      const grp = Number(document.getElementById("loginGroup").value);
+      const no = document.getElementById("loginClassNo").value.trim();
+      if (!no || Number(no) < 1 || Number(no) > 40) {
+        showToast(t("Please enter a valid Class No. (1–40).", "請輸入有效學號 (1–40)。"));
+        return;
+      }
+      student = { className: cls, groupId: grp, classNo: String(Number(no)) };
+      localStorage.setItem(IDENTITY_STORAGE_KEY, JSON.stringify(student));
+      window._r1Touched = false;
+      window._r2Touched = false;
+      r1SentenceSlots = { 1: null, 2: null, 3: null, 4: null, 5: null, 6: null, 7: null, 8: null, 9: null };
+      selectedR1ChipId = null;
+      r2SentenceSlots = { 1: null, 2: null, 3: null, 4: null, 5: null, 6: null, 7: null, 8: null, 9: null };
+      selectedR2ChipId = null;
+      r1Draft = { A: { redObs: "", conc: "" }, B: { redObs: "", conc: "" }, C: { redObs: "", conc: "" } };
+      r2Draft = { mode: "confirm", A: { blueObs: "", conc: "" }, B: { blueObs: "", conc: "" }, C: { blueObs: "", conc: "" }, tags: [] };
+      document.getElementById("r1SavedBadge").classList.add("hidden");
+      document.getElementById("r2SavedBadge").classList.add("hidden");
+
+      document.getElementById("loginModal").classList.add("hidden");
+      document.getElementById("switchIdentityBtn").classList.remove("hidden");
+      updateStudentIdentityBadge();
+      onLessonDataUpdated();
+      renderRound1Matrix();
+      renderR1SentenceBuilder();
+      renderRound2Matrix();
+      renderQuiz();
+    }
+
+    function updateStudentIdentityBadge() {
+      const badge = document.getElementById("studentIdentityBadge");
+      if (!student.classNo) return;
+      badge.classList.remove("hidden");
+      badge.textContent = `${student.className} • G${student.groupId} • #${student.classNo}`;
+      const hint = document.getElementById("quizIdentityHint");
+      if (hint) {
+        hint.textContent = t(
+          `Submitting individually as ${student.className} #${student.classNo} (Group ${student.groupId})`,
+          `以個人身分提交：${student.className} 學號 #${student.classNo}（第 ${student.groupId} 組）`
+        );
+      }
+    }
+
+    // ==================== STUDENT PACING & STEP NAVIGATION ====================
+    function syncStudentControls() {
+      const ctrl = getClassControl(student.className);
+
+      // Pause overlay (Student view only)
+      const pauseEl = document.getElementById("pauseOverlay");
+      if (!isTeacherView && ctrl.paused) {
+        pauseEl.classList.remove("hidden");
+      } else {
+        pauseEl.classList.add("hidden");
+      }
+
+      // Focus prompt bar
+      const fBar = document.getElementById("focusPromptBar");
+      if (ctrl.focusPrompt) {
+        fBar.classList.remove("hidden");
+        document.getElementById("focusPromptText").textContent = ctrl.focusPrompt;
+      } else {
+        fBar.classList.add("hidden");
+      }
+
+      // Update 5 step tab lock states
+      const unlocks = [null, ctrl.step1Unlocked, ctrl.step2Unlocked, ctrl.step3Unlocked, ctrl.step4Unlocked, ctrl.step5Unlocked];
+      for (let i = 1; i <= 5; i++) {
+        const btn = document.getElementById(`tabBtn${i}`);
+        const icon = document.getElementById(`lockIcon${i}`);
+        if (unlocks[i]) {
+          btn.classList.remove("locked");
+          icon.classList.add("hidden");
+        } else {
+          btn.classList.add("locked");
+          icon.classList.remove("hidden");
+        }
+      }
+
+      // If current step got locked by teacher, jump to first unlocked step
+      if (!unlocks[studentStep]) {
+        const firstOpen = unlocks.findIndex((u, idx) => idx >= 1 && u);
+        if (firstOpen > 0) switchStudentStep(firstOpen, true);
+      }
+    }
+
+    function switchStudentStep(step, force = false) {
+      const ctrl = getClassControl(student.className);
+      const unlocks = [null, ctrl.step1Unlocked, ctrl.step2Unlocked, ctrl.step3Unlocked, ctrl.step4Unlocked, ctrl.step5Unlocked];
+      if (!force && !unlocks[step]) {
+        showToast(t("🔒 Waiting for teacher to unlock this step!", "🔒 請等待老師於後台解鎖此階段！"));
+        return;
+      }
+      studentStep = step;
+      for (let i = 1; i <= 5; i++) {
+        document.getElementById(`stepView${i}`).classList.toggle("hidden", i !== step);
+        document.getElementById(`tabBtn${i}`).classList.toggle("active", i === step);
+      }
+      if (step === 2) renderPeerWall();
+      if (step === 3) { renderRound2Matrix(); renderVisibleGrowthCard(); }
+      if (step === 4) renderQuiz();
+      if (step === 5) { renderFlowchartBank(); renderFlowchartSlots(); }
+    }
+
+    // ==================== STEP 1: ROUND 1 (RED LITMUS ONLY) ====================
+    function renderRound1Matrix() {
+      const container = document.getElementById("round1Matrix");
+      if (!container) return;
+      container.innerHTML = SOLUTIONS.map(sol => {
+        const d = r1Draft[sol];
+        return `
+          <div class="rounded-2xl border-2 ${d.redObs && d.conc ? 'border-blue-400 bg-blue-50/30' : 'border-slate-200 bg-white'} p-4 transition">
+            <div class="flex items-center justify-between mb-3">
+              <span class="px-3 py-1 rounded-xl bg-slate-900 text-white font-extrabold text-sm">
+                🧪 ${t("Solution", "溶液")} ${sol}
+              </span>
+              <span class="text-xs font-semibold text-slate-400">${t("Red Litmus Only", "只用紅試紙")}</span>
+            </div>
+
+            <div class="mb-3">
+              <div class="text-xs font-bold text-slate-600 mb-1.5">${t("1. Red Litmus Paper Result:", "1. 紅石蕊試紙變化：")}</div>
+              <div class="grid grid-cols-2 gap-2">
+                <button onclick="setR1Obs('${sol}','Turns Blue')" class="touch-btn px-2 py-2 rounded-xl border-2 text-xs font-bold flex flex-col items-center justify-center gap-1 ${d.redObs === 'Turns Blue' ? 'border-blue-600 bg-blue-600 text-white shadow' : 'border-slate-200 bg-slate-50 text-slate-700 hover:border-blue-300'}">
+                  <span class="litmus-strip-red-to-blue"></span>
+                  <span>${t("Turns Blue", "變藍色")}</span>
+                </button>
+                <button onclick="setR1Obs('${sol}','Remains Red')" class="touch-btn px-2 py-2 rounded-xl border-2 text-xs font-bold flex flex-col items-center justify-center gap-1 ${d.redObs === 'Remains Red' ? 'border-rose-600 bg-rose-600 text-white shadow' : 'border-slate-200 bg-slate-50 text-slate-700 hover:border-rose-300'}">
+                  <span class="litmus-strip-red"></span>
+                  <span>${t("Remains Red", "保持紅色")}</span>
+                </button>
+              </div>
+            </div>
+
+            <div>
+              <div class="text-xs font-bold text-slate-600 mb-1.5">${t("2. Round 1 Conclusion (v1):", "2. 首輪初步結論 (v1)：")}</div>
+              <div class="grid grid-cols-3 gap-1.5">
+                ${[
+                  { val: "Acidic", icon: "🍋", en: "Acidic", bi: "酸性", cls: "border-rose-500 bg-rose-50 text-rose-800" },
+                  { val: "Alkaline", icon: "🧼", en: "Alkaline", bi: "鹼性", cls: "border-blue-500 bg-blue-50 text-blue-800" },
+                  { val: "Not Identified", icon: "❓", en: "Not Identified", bi: "未判斷", cls: "border-amber-500 bg-amber-50 text-amber-900" }
+                ].map(opt => `
+                  <button onclick="setR1Conc('${sol}','${opt.val}')" class="touch-btn px-1.5 py-2 rounded-xl border-2 text-xs font-bold flex flex-col items-center justify-center gap-0.5 ${d.conc === opt.val ? opt.cls + ' ring-2 ring-offset-1 ring-slate-400' : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'}">
+                    <span class="text-base">${opt.icon}</span>
+                    <span class="text-center leading-tight">${t(opt.en, opt.bi)}</span>
+                  </button>
+                `).join("")}
+              </div>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function setR1Obs(sol, val) {
+      window._r1Touched = true;
+      r1Draft[sol].redObs = val;
+      renderRound1Matrix();
+    }
+
+    function setR1Conc(sol, val) {
+      window._r1Touched = true;
+      r1Draft[sol].conc = val;
+      renderRound1Matrix();
+    }
+
+    function renderVocabAndStarters() {
+      const r1S = document.getElementById("r1Starters");
+      const r1V = document.getElementById("r1Vocab");
+      const r2S = document.getElementById("r2Starters");
+      const r2V = document.getElementById("r2Vocab");
+
+      if (r1S) {
+        r1S.innerHTML = STARTERS_R1.map(s => `
+          <button type="button" onclick="insertText('r1Reasoning', '${s.replace(/'/g, "\\'")} ')" class="px-2.5 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 text-xs font-medium text-left">
+            + ${escHtml(s)}
+          </button>
+        `).join("");
+      }
+      if (r1V) {
+        r1V.innerHTML = VOCAB_R1.map(v => `
+          <button type="button" onclick="insertText('r1Reasoning', '${v.en} ')" class="px-2.5 py-1 rounded-full bg-white hover:bg-blue-50 text-slate-700 border border-slate-300 text-xs font-semibold">
+            ${escHtml(v.en)}${currentLang === "bi" ? ` <span class="text-slate-400">(${escHtml(v.bi)})</span>` : ""}
+          </button>
+        `).join("");
+      }
+      if (r2S) {
+        r2S.innerHTML = STARTERS_R2.map(s => `
+          <button type="button" onclick="insertText('r2Reasoning', '${s.replace(/'/g, "\\'")} ')" class="px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-xs font-medium text-left">
+            + ${escHtml(s)}
+          </button>
+        `).join("");
+      }
+      if (r2V) {
+        r2V.innerHTML = VOCAB_R2.map(v => `
+          <button type="button" onclick="insertText('r2Reasoning', '${v.en} ')" class="px-2.5 py-1 rounded-full bg-white hover:bg-emerald-50 text-slate-700 border border-slate-300 text-xs font-semibold">
+            ${escHtml(v.en)}${currentLang === "bi" ? ` <span class="text-slate-400">(${escHtml(v.bi)})</span>` : ""}
+          </button>
+        `).join("");
+      }
+    }
+
+    function insertText(targetId, text) {
+      const el = document.getElementById(targetId);
+      const start = el.selectionStart || el.value.length;
+      el.value = el.value.slice(0, start) + text + el.value.slice(start);
+      el.focus();
+    }
+
+    function getR1ChipText(chipId) {
+      const chip = R1_SENTENCE_CHIPS.find(c => c.id === chipId);
+      return chip ? chip.en : "";
+    }
+
+    function buildR1SentenceText() {
+      const sentences = [];
+      const triples = [[1, 2, 3], [4, 5, 6], [7, 8, 9]];
+      triples.forEach(([a, b, c]) => {
+        if (r1SentenceSlots[a] || r1SentenceSlots[b] || r1SentenceSlots[c]) {
+          const p1 = getR1ChipText(r1SentenceSlots[a]) || "___";
+          const p2 = getR1ChipText(r1SentenceSlots[b]) || "___";
+          const p3 = getR1ChipText(r1SentenceSlots[c]) || "___";
+          sentences.push(`${p1} ${p2}, so ${p3}.`);
+        }
+      });
+      return sentences.join("\n");
+    }
+
+    function formatReasoningLinesHtml(text) {
+      if (!text) return "";
+      const lines = String(text).split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+      if (lines.length <= 1) return escHtml(text);
+      return `<ul class="space-y-1 list-none m-0 p-0">${lines.map(l => `<li class="flex items-start gap-1.5"><span class="text-indigo-500 font-bold leading-snug">•</span><span class="leading-snug">${escHtml(l)}</span></li>`).join("")}</ul>`;
+    }
+
+    function renderR1SentenceBuilder() {
+      const bank = document.getElementById("r1SentenceBank");
+      if (!bank) return;
+
+      const groups = [
+        { cat: "sol", labelEn: "1. Solution", labelBi: "1. 溶液", chipCls: "border-purple-300 bg-purple-50 text-purple-900 hover:border-purple-500" },
+        { cat: "obs", labelEn: "2. Red Litmus Observation", labelBi: "2. 紅石蕊試紙變化", chipCls: "border-blue-300 bg-blue-50 text-blue-900 hover:border-blue-500" },
+        { cat: "conc", labelEn: "3. Conclusion", labelBi: "3. 推論結論", chipCls: "border-emerald-300 bg-emerald-50 text-emerald-900 hover:border-emerald-500" }
+      ];
+
+      bank.innerHTML = groups.map(grp => {
+        const chips = R1_SENTENCE_CHIPS.filter(c => c.cat === grp.cat);
+        return `
+          <div class="flex flex-wrap items-center gap-1.5">
+            <span class="text-[11px] font-extrabold text-slate-500 uppercase mr-1 min-w-[110px]">${t(grp.labelEn, grp.labelBi)}:</span>
+            ${chips.map(c => `
+              <div draggable="true"
+                   ondragstart="handleR1DragStart(event, '${c.id}')"
+                   onclick="selectR1Chip('${c.id}')"
+                   class="flow-chip touch-btn px-3 py-1.5 rounded-xl border-2 text-xs font-bold flex items-center ${grp.chipCls} ${selectedR1ChipId === c.id ? 'selected-chip' : ''}">
+                ${escHtml(t(c.en, c.bi))}
+              </div>
+            `).join("")}
+          </div>
+        `;
+      }).join("");
+
+      const slotStyles = [
+        { ph: t("+ Solution", "+ 溶液"), border: "border-purple-300 bg-purple-50/40 text-purple-500", filled: "border-purple-500 bg-purple-100 text-purple-950" },
+        { ph: t("+ Observation", "+ 試紙變化"), border: "border-blue-300 bg-blue-50/40 text-blue-500", filled: "border-blue-500 bg-blue-100 text-blue-950" },
+        { ph: t("+ Conclusion", "+ 推論結論"), border: "border-emerald-300 bg-emerald-50/40 text-emerald-600", filled: "border-emerald-500 bg-emerald-100 text-emerald-950" }
+      ];
+
+      for (let i = 1; i <= 9; i++) {
+        const m = slotStyles[(i - 1) % 3];
+        const el = document.getElementById(`r1Slot${i}`);
+        if (!el) continue;
+        const cid = r1SentenceSlots[i];
+        if (cid) {
+          const chip = R1_SENTENCE_CHIPS.find(c => c.id === cid);
+          el.className = `flow-slot px-3 py-2 border-2 border-solid rounded-xl flex items-center justify-center text-xs font-extrabold cursor-pointer ${m.filled}`;
+          el.textContent = chip ? t(chip.en, chip.bi) : "";
+        } else {
+          el.className = `flow-slot min-w-[140px] px-3 py-2 border-2 border-dashed rounded-xl flex items-center justify-center text-xs font-bold cursor-pointer ${m.border}`;
+          el.textContent = m.ph;
+        }
+      }
+
+      const preview = document.getElementById("r1SentencePreview");
+      if (preview) {
+        const built = buildR1SentenceText();
+        preview.textContent = built || t("(Drag or tap blocks above to build your conclusion...)", "（請拖放或點選上方積木以組裝結論句子...）");
+      }
+    }
+
+    function handleR1DragStart(e, chipId) {
+      e.dataTransfer.setData("text/plain", chipId);
+      selectedR1ChipId = chipId;
+    }
+
+    function handleR1DragOver(e) {
+      e.preventDefault();
+      e.currentTarget.classList.add("drag-over");
+    }
+
+    function handleR1DragLeave(e) {
+      e.currentTarget.classList.remove("drag-over");
+    }
+
+    function handleR1Drop(e, slotNum) {
+      e.preventDefault();
+      e.currentTarget.classList.remove("drag-over");
+      const chipId = e.dataTransfer.getData("text/plain") || selectedR1ChipId;
+      if (chipId) {
+        window._r1Touched = true;
+        r1SentenceSlots[slotNum] = chipId;
+        selectedR1ChipId = null;
+        renderR1SentenceBuilder();
+      }
+    }
+
+    function selectR1Chip(chipId) {
+      selectedR1ChipId = selectedR1ChipId === chipId ? null : chipId;
+      renderR1SentenceBuilder();
+    }
+
+    function handleR1SlotTap(slotNum) {
+      if (selectedR1ChipId) {
+        window._r1Touched = true;
+        r1SentenceSlots[slotNum] = selectedR1ChipId;
+        selectedR1ChipId = null;
+        renderR1SentenceBuilder();
+      } else if (r1SentenceSlots[slotNum]) {
+        window._r1Touched = true;
+        r1SentenceSlots[slotNum] = null;
+        renderR1SentenceBuilder();
+      }
+    }
+
+    function resetR1SentenceBuilder() {
+      window._r1Touched = true;
+      r1SentenceSlots = { 1: null, 2: null, 3: null, 4: null, 5: null, 6: null, 7: null, 8: null, 9: null };
+      selectedR1ChipId = null;
+      renderR1SentenceBuilder();
+    }
+
+    async function submitRound1() {
+      for (const s of SOLUTIONS) {
+        if (!r1Draft[s].redObs || !r1Draft[s].conc) {
+          showToast(t(`Please complete Red Litmus result & conclusion for Solution ${s}.`, `請先完成溶液 ${s} 的紅試紙變化及結論。`));
+          return;
+        }
+      }
+      const reasoning = buildR1SentenceText().trim();
+      const existing = getMyGroupData() || {};
+      const members = Array.isArray(existing.members) ? [...existing.members] : [];
+      if (student.classNo && !members.includes(student.classNo)) members.push(student.classNo);
+
+      const payload = {
+        ...existing,
+        groupId: student.groupId,
+        members,
+        round1: {
+          A: { ...r1Draft.A },
+          B: { ...r1Draft.B },
+          C: { ...r1Draft.C }
+        },
+        r1SentenceSlots: { ...r1SentenceSlots },
+        round1Reasoning: reasoning,
+        r1Timestamp: Date.now()
+      };
+
+      const btn = document.getElementById("submitR1Btn");
+      btn.disabled = true;
+      try {
+        await writePath(`${student.className}/groups/${student.groupId}`, payload);
+        document.getElementById("r1SavedBadge").classList.remove("hidden");
+        showToast(t("✅ Round 1 (v1) saved to cloud!", "✅ 已成功儲存首輪結果 (v1)！"));
+      } catch (err) {
+        showToast("Save error: " + err.message);
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    // ==================== STEP 2: PEER REVIEW WALL ====================
+    function renderPeerWall() {
+      const grid = document.getElementById("peerWallGrid");
+      if (!grid) return;
+      const ctrl = getClassControl(student.className);
+      const groupsMap = lessonData[student.className]?.groups || {};
+      const reviewsMap = lessonData[student.className]?.peerReviews || {};
+
+      let submittedCount = 0;
+      const cards = [];
+
+      for (let g = 1; g <= ctrl.groupCount; g++) {
+        const gd = groupsMap[g];
+        const rev = reviewsMap[g] || { likes: 0, comments: [], matchVotes: {} };
+        const likes = Number(rev.likes) || 0;
+        const comments = Array.isArray(rev.comments) ? rev.comments : Object.values(rev.comments || {});
+        const matchVotes = rev.matchVotes || {};
+        const myVote = matchVotes[`g${student.groupId}`] || "";
+        const matchCount = Object.values(matchVotes).filter(v => v === "match").length;
+        const mismatchCount = Object.values(matchVotes).filter(v => v === "mismatch").length;
+        if (gd && gd.round1) submittedCount++;
+
+        const isMe = g === student.groupId;
+        const title = getGroupDisplayName(g, ctrl.anonymousMode);
+
+        if (!gd || !gd.round1) {
+          cards.push(`
+            <div class="rounded-2xl border border-dashed border-slate-300 bg-slate-50/70 p-4 flex flex-col items-center justify-center text-center min-h-[190px]">
+              <div class="font-bold text-slate-500 text-sm mb-1">${escHtml(title)} ${isMe ? `<span class="text-blue-600">(${t("You", "你們")})</span>` : ""}</div>
+              <div class="text-xs text-slate-400">${t("Testing in progress...", "實驗記錄中...")}</div>
+            </div>
+          `);
+          continue;
+        }
+
+        cards.push(`
+          <div class="rounded-2xl border ${isMe ? 'border-blue-400 ring-2 ring-blue-100' : 'border-slate-200'} bg-white p-4 shadow-sm flex flex-col justify-between">
+            <div>
+              <div class="flex items-center justify-between gap-2 mb-2.5">
+                <span class="font-extrabold text-sm text-slate-900">
+                  ${escHtml(title)} ${isMe ? `<span class="text-xs px-1.5 py-0.5 rounded bg-blue-100 text-blue-700">${t("My Group", "本組")}</span>` : ""}
+                </span>
+                <button onclick="likePeerGroup(${g})" class="touch-btn px-2.5 py-1 rounded-full bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-bold flex items-center gap-1">
+                  ❤️ <span>${likes}</span>
+                </button>
+              </div>
+
+              <div class="space-y-1.5 bg-slate-50 rounded-xl p-2.5 border border-slate-100 mb-2.5">
+                ${SOLUTIONS.map(s => `
+                  <div class="flex items-center justify-between text-xs gap-1">
+                    <span class="font-bold text-slate-700 w-6">${s}:</span>
+                    <div class="flex-1">${obsBadgeHtml(gd.round1[s]?.redObs)}</div>
+                    <div>${concBadgeHtml(gd.round1[s]?.conc)}</div>
+                  </div>
+                `).join("")}
+              </div>
+
+              ${gd.round1Reasoning ? `<div class="text-xs text-slate-700 bg-indigo-50/60 border border-indigo-100 rounded-xl p-2.5 mb-2.5">${formatReasoningLinesHtml(gd.round1Reasoning)}</div>` : ""}
+
+              <!-- Peer Evidence-Match Check -->
+              <div class="bg-slate-50 rounded-xl p-2 border border-slate-200 mb-2.5">
+                <div class="text-[11px] font-bold text-slate-600 mb-1.5">
+                  🔎 ${t("Does the sentence match the experimental result?", "結論句子是否吻合實驗結果？")}
+                </div>
+                <div class="grid grid-cols-2 gap-1.5">
+                  <button onclick="voteSentenceMatch(${g}, 'match')" class="touch-btn px-2 py-1.5 rounded-lg border text-[11px] font-bold flex items-center justify-center gap-1 transition ${myVote === 'match' ? 'bg-emerald-600 text-white border-emerald-700 shadow-sm' : 'bg-white text-emerald-800 border-emerald-200 hover:bg-emerald-50'}">
+                    <span>✅</span>
+                    <span>${t("Matches", "吻合結果")} (${matchCount})</span>
+                  </button>
+                  <button onclick="voteSentenceMatch(${g}, 'mismatch')" class="touch-btn px-2 py-1.5 rounded-lg border text-[11px] font-bold flex items-center justify-center gap-1 transition ${myVote === 'mismatch' ? 'bg-amber-500 text-white border-amber-600 shadow-sm' : 'bg-white text-amber-900 border-amber-200 hover:bg-amber-50'}">
+                    <span>⚠️</span>
+                    <span>${t("Doesn't Match", "與結果不符")} (${mismatchCount})</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <div class="pt-2 border-t border-slate-100">
+              <div class="space-y-1 max-h-24 overflow-y-auto mb-2">
+                ${comments.map(c => `
+                  <div class="text-[11px] bg-slate-100 rounded-lg px-2 py-1 text-slate-700">
+                    <span class="font-bold text-indigo-700">${escHtml(ctrl.anonymousMode ? "Peer" : `G${c.fromGroup}`)}:</span> ${escHtml(c.text)}
+                  </div>
+                `).join("")}
+              </div>
+              <div class="flex flex-wrap gap-1 mb-1.5">
+                ${PEER_QUICK_TAGS.map(tg => `
+                  <button onclick="postPeerComment(${g}, '${tg.icon} ${t(tg.en, tg.bi).replace(/'/g, "\\'")}')" class="px-2 py-0.5 rounded-full bg-slate-100 hover:bg-indigo-100 text-slate-700 text-[11px] font-semibold">
+                    ${tg.icon} ${t(tg.en, tg.bi)}
+                  </button>
+                `).join("")}
+              </div>
+              <div class="flex gap-1">
+                <input id="peerInput_${g}" type="text" placeholder="${t("Add science comment...", "留下科學評論...")}" class="flex-1 rounded-lg border border-slate-300 px-2 py-1 text-xs" />
+                <button onclick="submitPeerInput(${g})" class="px-2.5 py-1 rounded-lg bg-indigo-600 text-white text-xs font-bold">Send</button>
+              </div>
+            </div>
+          </div>
+        `);
+      }
+
+      grid.innerHTML = cards.join("");
+      document.getElementById("peerWallProgress").textContent =
+        `${submittedCount} / ${ctrl.groupCount} ${t("Groups", "組已提交")}`;
+    }
+
+    async function likePeerGroup(targetGroupId) {
+      const existing = lessonData[student.className]?.peerReviews?.[targetGroupId] || { likes: 0, comments: [] };
+      const nextLikes = (Number(existing.likes) || 0) + 1;
+      await writePath(`${student.className}/peerReviews/${targetGroupId}/likes`, nextLikes);
+    }
+
+    async function voteSentenceMatch(targetGroupId, verdict) {
+      const voterKey = `g${student.groupId}`;
+      const current = lessonData[student.className]?.peerReviews?.[targetGroupId]?.matchVotes?.[voterKey] || "";
+      const nextVal = current === verdict ? null : verdict;
+      await writePath(`${student.className}/peerReviews/${targetGroupId}/matchVotes/${voterKey}`, nextVal);
+      if (nextVal === "match") {
+        showToast(t("✅ Marked as matching the experimental result!", "✅ 已標記為「結論與實驗結果吻合」！"));
+      } else if (nextVal === "mismatch") {
+        showToast(t("⚠️ Flagged to check sentence vs. result!", "⚠️ 已提示該組覆核句子與實驗結果！"));
+      }
+    }
+
+    async function postPeerComment(targetGroupId, text) {
+      if (!text.trim()) return;
+      const existing = lessonData[student.className]?.peerReviews?.[targetGroupId] || { likes: 0, comments: [] };
+      const list = Array.isArray(existing.comments) ? [...existing.comments] : Object.values(existing.comments || {});
+      list.push({ fromGroup: student.groupId, text: text.trim(), ts: Date.now() });
+      await writePath(`${student.className}/peerReviews/${targetGroupId}/comments`, list);
+      showToast(t("💬 Comment posted!", "💬 已發佈互評留言！"));
+    }
+
+    function submitPeerInput(g) {
+      const inp = document.getElementById(`peerInput_${g}`);
+      if (!inp || !inp.value.trim()) return;
+      postPeerComment(g, inp.value);
+      inp.value = "";
+    }
+
+    // ==================== STEP 3: ROUND 2 (BLUE LITMUS & VISIBLE GROWTH) ====================
+    function setGrowthMode(mode, silent = false) {
+      r2Draft.mode = mode;
+      const cBtn = document.getElementById("modeConfirmBtn");
+      const rBtn = document.getElementById("modeReviseBtn");
+      if (mode === "confirm") {
+        cBtn.className = "touch-btn text-left p-3 rounded-xl border-2 border-emerald-500 bg-emerald-50 transition";
+        rBtn.className = "touch-btn text-left p-3 rounded-xl border-2 border-slate-200 bg-white hover:border-amber-400 transition";
+      } else {
+        cBtn.className = "touch-btn text-left p-3 rounded-xl border-2 border-slate-200 bg-white hover:border-emerald-400 transition";
+        rBtn.className = "touch-btn text-left p-3 rounded-xl border-2 border-amber-500 bg-amber-50 transition";
+      }
+      if (!silent) window._r2Touched = true;
+    }
+
+    function renderRound2Matrix() {
+      const container = document.getElementById("round2Matrix");
+      if (!container) return;
+      const gd = getMyGroupData();
+
+      container.innerHTML = SOLUTIONS.map(sol => {
+        const r1 = gd?.round1?.[sol] || r1Draft[sol];
+        const d2 = r2Draft[sol];
+        // Pre-fill Alkaline if Round 1 was already Turns Blue -> Alkaline and Mode A
+        return `
+          <div class="rounded-2xl border-2 ${d2.blueObs && d2.conc ? 'border-emerald-400 bg-emerald-50/20' : 'border-slate-200 bg-white'} p-4 transition">
+            <div class="flex items-center justify-between mb-2">
+              <span class="px-3 py-1 rounded-xl bg-slate-900 text-white font-extrabold text-sm">🧪 ${t("Solution", "溶液")} ${sol}</span>
+              <span class="text-[11px] font-bold text-slate-500">${t("Round 1 (v1):", "首輪 (v1)：")}</span>
+            </div>
+
+            <!-- Read-only Round 1 reference card -->
+            <div class="bg-slate-100 rounded-xl p-2 mb-3 flex items-center justify-between text-xs">
+              <div>${obsBadgeHtml(r1?.redObs)}</div>
+              <div>${concBadgeHtml(r1?.conc)}</div>
+            </div>
+
+            <div class="mb-3">
+              <div class="text-xs font-bold text-slate-600 mb-1.5">${t("1. Blue Litmus Paper Result:", "1. 藍石蕊試紙變化：")}</div>
+              <div class="grid grid-cols-2 gap-2">
+                <button onclick="setR2Obs('${sol}','Turns Red')" class="touch-btn px-2 py-2 rounded-xl border-2 text-xs font-bold flex flex-col items-center justify-center gap-1 ${d2.blueObs === 'Turns Red' ? 'border-rose-600 bg-rose-600 text-white shadow' : 'border-slate-200 bg-slate-50 text-slate-700 hover:border-rose-300'}">
+                  <span class="litmus-strip-blue-to-red"></span>
+                  <span>${t("Turns Red", "變紅色")}</span>
+                </button>
+                <button onclick="setR2Obs('${sol}','Remains Blue')" class="touch-btn px-2 py-2 rounded-xl border-2 text-xs font-bold flex flex-col items-center justify-center gap-1 ${d2.blueObs === 'Remains Blue' ? 'border-blue-600 bg-blue-600 text-white shadow' : 'border-slate-200 bg-slate-50 text-slate-700 hover:border-blue-300'}">
+                  <span class="litmus-strip-blue"></span>
+                  <span>${t("Remains Blue", "保持藍色")}</span>
+                </button>
+              </div>
+            </div>
+
+            <div>
+              <div class="text-xs font-bold text-slate-600 mb-1.5">${t("2. Final Verified Conclusion (v2):", "2. 最終驗證結論 (v2)：")}</div>
+              <div class="grid grid-cols-3 gap-1.5">
+                ${[
+                  { val: "Acidic", icon: "🍋", en: "Acidic", bi: "酸性", cls: "border-rose-500 bg-rose-50 text-rose-800" },
+                  { val: "Alkaline", icon: "🧼", en: "Alkaline", bi: "鹼性", cls: "border-blue-500 bg-blue-50 text-blue-800" },
+                  { val: "Not Identified", icon: "❓", en: "Not Identified", bi: "未判斷", cls: "border-amber-500 bg-amber-50 text-amber-900" }
+                ].map(opt => `
+                  <button onclick="setR2Conc('${sol}','${opt.val}')" class="touch-btn px-1.5 py-2 rounded-xl border-2 text-xs font-bold flex flex-col items-center justify-center ${d2.conc === opt.val ? opt.cls + ' ring-2 ring-offset-1 ring-slate-400' : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'}">
+                    <span class="text-base">${opt.icon}</span>
+                    <span>${t(opt.en, opt.bi)}</span>
+                  </button>
+                `).join("")}
+              </div>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function setR2Obs(sol, val) {
+      window._r2Touched = true;
+      r2Draft[sol].blueObs = val;
+      renderRound2Matrix();
+    }
+
+    function setR2Conc(sol, val) {
+      window._r2Touched = true;
+      r2Draft[sol].conc = val;
+      renderRound2Matrix();
+    }
+
+    function renderReflectionTags() {
+      const box = document.getElementById("reflectionTagsList");
+      if (!box) return;
+      box.innerHTML = REFLECTION_TAGS.map(tg => {
+        const active = r2Draft.tags.includes(tg.id);
+        return `
+          <button type="button" onclick="toggleReflectionTag('${tg.id}')" class="touch-btn px-3 py-1.5 rounded-full text-xs font-bold border transition ${active ? 'bg-amber-500 text-white border-amber-600 shadow' : 'bg-white text-amber-900 border-amber-300 hover:bg-amber-100'}">
+            ${active ? '✓ ' : '+ '}${t(tg.en, tg.bi)}
+          </button>
+        `;
+      }).join("");
+    }
+
+    function toggleReflectionTag(id) {
+      window._r2Touched = true;
+      if (r2Draft.tags.includes(id)) {
+        r2Draft.tags = r2Draft.tags.filter(x => x !== id);
+      } else {
+        r2Draft.tags.push(id);
+      }
+      renderReflectionTags();
+    }
+
+    function getR2ChipText(chipId) {
+      const chip = R2_SENTENCE_CHIPS.find(c => c.id === chipId);
+      return chip ? chip.en : "";
+    }
+
+    function buildR2SentenceText() {
+      const sentences = [];
+      const triples = [[1, 2, 3], [4, 5, 6], [7, 8, 9]];
+      triples.forEach(([a, b, c]) => {
+        if (r2SentenceSlots[a] || r2SentenceSlots[b] || r2SentenceSlots[c]) {
+          const p1 = getR2ChipText(r2SentenceSlots[a]) || "___";
+          const p2 = getR2ChipText(r2SentenceSlots[b]) || "___";
+          const p3 = getR2ChipText(r2SentenceSlots[c]) || "___";
+          sentences.push(`${p1} ${p2}, so ${p3}.`);
+        }
+      });
+      return sentences.join("\n");
+    }
+
+    function renderR2SentenceBuilder() {
+      const bank = document.getElementById("r2SentenceBank");
+      if (!bank) return;
+
+      const groups = [
+        { cat: "sol", labelEn: "1. Solution", labelBi: "1. 溶液", chipCls: "border-purple-300 bg-purple-50 text-purple-900 hover:border-purple-500" },
+        { cat: "obs", labelEn: "2. Litmus Observation", labelBi: "2. 石蕊試紙變化", chipCls: "border-blue-300 bg-blue-50 text-blue-900 hover:border-blue-500" },
+        { cat: "conc", labelEn: "3. Conclusion", labelBi: "3. 推論結論", chipCls: "border-emerald-300 bg-emerald-50 text-emerald-900 hover:border-emerald-500" }
+      ];
+
+      bank.innerHTML = groups.map(grp => {
+        const chips = R2_SENTENCE_CHIPS.filter(c => c.cat === grp.cat);
+        return `
+          <div class="flex flex-wrap items-center gap-1.5">
+            <span class="text-[11px] font-extrabold text-slate-500 uppercase mr-1 min-w-[110px]">${t(grp.labelEn, grp.labelBi)}:</span>
+            ${chips.map(c => `
+              <div draggable="true"
+                   ondragstart="handleR2DragStart(event, '${c.id}')"
+                   onclick="selectR2Chip('${c.id}')"
+                   class="flow-chip touch-btn px-3 py-1.5 rounded-xl border-2 text-xs font-bold flex items-center ${grp.chipCls} ${selectedR2ChipId === c.id ? 'selected-chip' : ''}">
+                ${escHtml(t(c.en, c.bi))}
+              </div>
+            `).join("")}
+          </div>
+        `;
+      }).join("");
+
+      const slotStyles = [
+        { ph: t("+ Solution", "+ 溶液"), border: "border-purple-300 bg-purple-50/40 text-purple-500", filled: "border-purple-500 bg-purple-100 text-purple-950" },
+        { ph: t("+ Observation", "+ 試紙變化"), border: "border-blue-300 bg-blue-50/40 text-blue-500", filled: "border-blue-500 bg-blue-100 text-blue-950" },
+        { ph: t("+ Conclusion", "+ 推論結論"), border: "border-emerald-300 bg-emerald-50/40 text-emerald-600", filled: "border-emerald-500 bg-emerald-100 text-emerald-950" }
+      ];
+
+      for (let i = 1; i <= 9; i++) {
+        const el = document.getElementById(`r2Slot${i}`);
+        if (!el) continue;
+        const cid = r2SentenceSlots[i];
+        const m = slotStyles[(i - 1) % 3];
+        if (cid) {
+          const chip = R2_SENTENCE_CHIPS.find(c => c.id === cid);
+          el.className = `flow-slot px-3 py-2 border-2 border-solid rounded-xl flex items-center justify-center text-xs font-extrabold cursor-pointer ${m.filled}`;
+          el.textContent = chip ? t(chip.en, chip.bi) : "";
+        } else {
+          el.className = `flow-slot min-w-[140px] px-3 py-2 border-2 border-dashed rounded-xl flex items-center justify-center text-xs font-bold cursor-pointer ${m.border}`;
+          el.textContent = m.ph;
+        }
+      }
+
+      const preview = document.getElementById("r2SentencePreview");
+      if (preview) {
+        const built = buildR2SentenceText();
+        preview.textContent = built || t("(Drag or tap blocks above to build your final conclusion...)", "（請拖放或點選上方積木以組裝最終結論句子...）");
+      }
+    }
+
+    function handleR2DragStart(e, chipId) {
+      e.dataTransfer.setData("text/plain", chipId);
+      selectedR2ChipId = chipId;
+    }
+
+    function handleR2DragOver(e) {
+      e.preventDefault();
+      e.currentTarget.classList.add("drag-over");
+    }
+
+    function handleR2DragLeave(e) {
+      e.currentTarget.classList.remove("drag-over");
+    }
+
+    function handleR2Drop(e, slotNum) {
+      e.preventDefault();
+      e.currentTarget.classList.remove("drag-over");
+      const chipId = e.dataTransfer.getData("text/plain") || selectedR2ChipId;
+      if (chipId) {
+        window._r2Touched = true;
+        r2SentenceSlots[slotNum] = chipId;
+        selectedR2ChipId = null;
+        renderR2SentenceBuilder();
+      }
+    }
+
+    function selectR2Chip(chipId) {
+      selectedR2ChipId = selectedR2ChipId === chipId ? null : chipId;
+      renderR2SentenceBuilder();
+    }
+
+    function handleR2SlotTap(slotNum) {
+      if (selectedR2ChipId) {
+        window._r2Touched = true;
+        r2SentenceSlots[slotNum] = selectedR2ChipId;
+        selectedR2ChipId = null;
+        renderR2SentenceBuilder();
+      } else if (r2SentenceSlots[slotNum]) {
+        window._r2Touched = true;
+        r2SentenceSlots[slotNum] = null;
+        renderR2SentenceBuilder();
+      }
+    }
+
+    function resetR2SentenceBuilder() {
+      window._r2Touched = true;
+      r2SentenceSlots = { 1: null, 2: null, 3: null, 4: null, 5: null, 6: null, 7: null, 8: null, 9: null };
+      selectedR2ChipId = null;
+      renderR2SentenceBuilder();
+    }
+
+    async function submitRound2() {
+      for (const s of SOLUTIONS) {
+        if (!r2Draft[s].blueObs || !r2Draft[s].conc) {
+          showToast(t(`Please complete Blue Litmus result & final conclusion for Solution ${s}.`, `請先完成溶液 ${s} 的藍試紙變化及最終結論。`));
+          return;
+        }
+      }
+      const reasoning = buildR2SentenceText().trim();
+      const existing = getMyGroupData() || {};
+      const payload = {
+        ...existing,
+        groupId: student.groupId,
+        growthMode: r2Draft.mode,
+        reflectionTags: [...r2Draft.tags],
+        round2: {
+          A: { ...r2Draft.A },
+          B: { ...r2Draft.B },
+          C: { ...r2Draft.C }
+        },
+        r2SentenceSlots: { ...r2SentenceSlots },
+        round2Reasoning: reasoning,
+        r2Timestamp: Date.now()
+      };
+
+      const btn = document.getElementById("submitR2Btn");
+      btn.disabled = true;
+      try {
+        await writePath(`${student.className}/groups/${student.groupId}`, payload);
+        document.getElementById("r2SavedBadge").classList.remove("hidden");
+        renderVisibleGrowthCard();
+        showToast(t("🌟 Visible Growth Card generated!", "🌟 已儲存次輪驗證並生成科學成長見證卡！"));
+      } catch (err) {
+        showToast("Save error: " + err.message);
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    function renderVisibleGrowthCard() {
+      const card = document.getElementById("visibleGrowthCard");
+      const gd = getMyGroupData();
+      if (!gd || !gd.round2) {
+        card.classList.add("hidden");
+        return;
+      }
+      card.classList.remove("hidden");
+
+      const tagLabels = (gd.reflectionTags || []).map(id => {
+        const found = REFLECTION_TAGS.find(x => x.id === id);
+        return found ? `<span class="px-2.5 py-1 rounded-full bg-amber-100 text-amber-900 text-xs font-bold">🌱 ${t(found.en, found.bi)}</span>` : "";
+      }).join("");
+
+      card.innerHTML = `
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <div class="flex items-center gap-2">
+            <span class="text-2xl">🌟</span>
+            <div>
+              <div class="text-xs font-bold uppercase tracking-wider text-emerald-700">${t("Visible Growth Card", "看得見的成長 • 科學成長見證卡")}</div>
+              <h4 class="text-base font-extrabold text-slate-900">${student.className} • Group ${student.groupId} — ${gd.growthMode === "revise" ? t("Brave Revision (v1 → v2)", "勇於實證修正 (v1 → v2)") : t("Verified & Completed (v1 → v2)", "嚴謹驗證與補全 (v1 → v2)")}</h4>
+            </div>
+          </div>
+          <span class="px-3 py-1 rounded-full bg-emerald-600 text-white text-xs font-bold">✓ ${t("Evidence Verified", "雙試紙實證完成")}</span>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-3">
+          ${SOLUTIONS.map(s => {
+            const r1c = gd.round1?.[s]?.conc || "—";
+            const r2c = gd.round2?.[s]?.conc || "—";
+            const changed = r1c !== r2c;
+            return `
+              <div class="bg-white rounded-xl p-3 border ${changed ? 'border-amber-300' : 'border-emerald-200'} shadow-sm">
+                <div class="text-xs font-extrabold text-slate-800 mb-1.5">🧪 ${t("Solution", "溶液")} ${s}</div>
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  ${concBadgeHtml(r1c)}
+                  <span class="text-slate-400 font-bold">→</span>
+                  ${concBadgeHtml(r2c)}
+                </div>
+                <div class="text-[11px] text-slate-500 mt-1.5">
+                  ${changed ? t("Upgraded with Blue Litmus evidence", "加入藍試紙實證後更新結論") : t("Confirmed with Blue Litmus", "經藍試紙雙重確認")}
+                </div>
+              </div>
+            `;
+          }).join("")}
+        </div>
+
+        ${tagLabels ? `<div class="flex flex-wrap gap-1.5 mb-2.5">${tagLabels}</div>` : ""}
+        ${gd.round2Reasoning ? `<div class="bg-white/90 rounded-xl p-3 border border-emerald-200 text-xs sm:text-sm text-slate-800"><div class="font-bold text-emerald-800 mb-1">${t("Final Conclusion (v2):", "最終結論 (v2)：")}</div>${formatReasoningLinesHtml(gd.round2Reasoning)}</div>` : ""}
+      `;
+    }
+
+    // ==================== STEP 4: FINAL 5-MIN MASTERY QUIZ ====================
+    function renderQuiz() {
+      const container = document.getElementById("quizContainer");
+      if (!container) return;
+      const savedQuiz = lessonData[student.className]?.quizzes?.[student.classNo] || null;
+      const submitted = Boolean(savedQuiz);
+
+      const badge = document.getElementById("quizScoreBadge");
+      if (submitted) {
+        badge.classList.remove("hidden");
+        badge.textContent = `${t("Score", "得分")}: ${savedQuiz.score} / ${QUIZ_QUESTIONS.length}`;
+        document.getElementById("submitQuizBtn").textContent = t("Re-submit / Update Quiz", "更新小測答案");
+      } else {
+        badge.classList.add("hidden");
+      }
+
+      container.innerHTML = QUIZ_QUESTIONS.map((q, idx) => {
+        const chosen = quizDraft[idx] || savedQuiz?.answers?.[idx] || "";
+        const isCorrect = submitted && chosen === q.answer;
+        return `
+          <div class="rounded-2xl border ${submitted ? (isCorrect ? 'border-emerald-300 bg-emerald-50/30' : 'border-rose-300 bg-rose-50/30') : 'border-slate-200 bg-slate-50/50'} p-4">
+            <div class="font-bold text-sm text-slate-900 mb-3">${escHtml(t(q.en, q.bi))}</div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              ${q.options.map(opt => {
+                const isSelected = chosen === opt.key;
+                let cls = "border-slate-200 bg-white text-slate-800 hover:border-purple-400";
+                if (submitted) {
+                  if (opt.key === q.answer) cls = "border-emerald-500 bg-emerald-100 text-emerald-900 font-bold";
+                  else if (isSelected && opt.key !== q.answer) cls = "border-rose-500 bg-rose-100 text-rose-900";
+                } else if (isSelected) {
+                  cls = "border-purple-600 bg-purple-600 text-white font-bold shadow";
+                }
+                return `
+                  <button onclick="selectQuizOption(${idx}, '${opt.key}')" class="touch-btn text-left px-3.5 py-2.5 rounded-xl border-2 text-xs sm:text-sm transition flex items-start gap-2 ${cls}">
+                    <span class="font-extrabold">${opt.key}.</span>
+                    <span>${escHtml(t(opt.en, opt.bi))}</span>
+                  </button>
+                `;
+              }).join("")}
+            </div>
+            ${submitted ? `
+              <div class="mt-3 p-2.5 rounded-xl text-xs font-semibold ${isCorrect ? 'bg-emerald-100 text-emerald-900' : 'bg-amber-100 text-amber-900'}">
+                ${isCorrect ? '✅ ' : '💡 '} ${escHtml(t(q.expEn, q.expBi))}
+              </div>
+            ` : ""}
+          </div>
+        `;
+      }).join("");
+    }
+
+    function selectQuizOption(qIdx, key) {
+      quizDraft[qIdx] = key;
+      renderQuiz();
+    }
+
+    async function submitQuiz() {
+      const answers = [];
+      let score = 0;
+      for (let i = 0; i < QUIZ_QUESTIONS.length; i++) {
+        const saved = lessonData[student.className]?.quizzes?.[student.classNo]?.answers?.[i];
+        const ans = quizDraft[i] || saved || "";
+        if (!ans) {
+          showToast(t(`Please answer Question ${i + 1} first.`, `請先作答第 ${i + 1} 題。`));
+          return;
+        }
+        answers.push(ans);
+        if (ans === QUIZ_QUESTIONS[i].answer) score++;
+      }
+
+      const payload = {
+        classNo: student.classNo,
+        groupId: student.groupId,
+        answers,
+        score,
+        total: QUIZ_QUESTIONS.length,
+        ts: Date.now()
+      };
+      await writePath(`${student.className}/quizzes/${student.classNo}`, payload);
+      showToast(t(`🎯 Quiz submitted! Score: ${score}/${QUIZ_QUESTIONS.length}`, `🎯 已提交小測！得分：${score}/${QUIZ_QUESTIONS.length}`));
+      renderQuiz();
+    }
+
+    // ==================== STEP 5: DRAG & DROP / TAP FLOWCHART BUILDER ====================
+    function renderFlowchartBank() {
+      const bank = document.getElementById("flowchartBank");
+      if (!bank) return;
+      const placedIds = Object.values(flowSlots).filter(Boolean);
+      bank.innerHTML = FLOW_CHIPS.map(chip => {
+        const isPlaced = placedIds.includes(chip.id);
+        const isSelected = selectedFlowChipId === chip.id;
+        return `
+          <div draggable="true"
+               ondragstart="handleDragStart(event, '${chip.id}')"
+               onclick="selectFlowChip('${chip.id}')"
+               class="flow-chip touch-btn px-3 py-2 rounded-xl border-2 text-xs font-bold flex items-center gap-1.5 ${isPlaced ? 'opacity-40 border-slate-200 bg-slate-100 text-slate-400' : 'border-sky-300 bg-white text-slate-800 shadow-sm hover:border-sky-500'} ${isSelected ? 'selected-chip' : ''}">
+            <span>${chip.icon}</span>
+            <span>${escHtml(t(chip.en, chip.bi))}</span>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function renderFlowchartSlots() {
+      for (let slotNum = 1; slotNum <= 6; slotNum++) {
+        const el = document.getElementById(`flowSlot${slotNum}`);
+        if (!el) continue;
+        const chipId = flowSlots[slotNum];
+        el.classList.remove("border-emerald-500", "bg-emerald-50", "border-rose-500", "bg-rose-50");
+        if (chipId) {
+          const chip = FLOW_CHIPS.find(c => c.id === chipId);
+          el.classList.remove("border-dashed", "border-slate-400", "text-slate-400");
+          el.classList.add("border-solid", "border-sky-500", "bg-sky-50", "text-slate-900");
+          el.innerHTML = `<div class="flex items-center gap-1.5 text-xs font-extrabold"><span>${chip.icon}</span><span>${escHtml(t(chip.en, chip.bi))}</span></div>`;
+        } else {
+          el.classList.remove("border-solid", "border-sky-500", "bg-sky-50", "text-slate-900");
+          el.classList.add("border-dashed", "border-slate-400", "text-slate-400");
+          el.innerHTML = t("+ Tap / Drop Block", "+ 點擊或拖放積木");
+        }
+      }
+    }
+
+    function handleDragStart(e, chipId) {
+      e.dataTransfer.setData("text/plain", chipId);
+      selectedFlowChipId = chipId;
+    }
+
+    function handleDragOver(e) {
+      e.preventDefault();
+      e.currentTarget.classList.add("drag-over");
+    }
+
+    function handleDragLeave(e) {
+      e.currentTarget.classList.remove("drag-over");
+    }
+
+    function handleDrop(e, slotNum) {
+      e.preventDefault();
+      e.currentTarget.classList.remove("drag-over");
+      const chipId = e.dataTransfer.getData("text/plain") || selectedFlowChipId;
+      if (chipId) placeChipInSlot(chipId, slotNum);
+    }
+
+    function selectFlowChip(chipId) {
+      selectedFlowChipId = selectedFlowChipId === chipId ? null : chipId;
+      renderFlowchartBank();
+    }
+
+    function handleSlotTap(slotNum) {
+      if (selectedFlowChipId) {
+        placeChipInSlot(selectedFlowChipId, slotNum);
+        selectedFlowChipId = null;
+      } else if (flowSlots[slotNum]) {
+        // Tap filled slot to remove
+        flowSlots[slotNum] = null;
+        flowVerified = false;
+        document.getElementById("flowchartFeedback").classList.add("hidden");
+        renderFlowchartBank();
+        renderFlowchartSlots();
+      }
+    }
+
+    function placeChipInSlot(chipId, slotNum) {
+      // Remove from any other slot first
+      for (let k = 1; k <= 6; k++) {
+        if (flowSlots[k] === chipId) flowSlots[k] = null;
+      }
+      flowSlots[slotNum] = chipId;
+      flowVerified = false;
+      document.getElementById("flowchartFeedback").classList.add("hidden");
+      renderFlowchartBank();
+      renderFlowchartSlots();
+    }
+
+    function resetFlowchart() {
+      flowSlots = { 1: null, 2: null, 3: null, 4: null, 5: null, 6: null };
+      selectedFlowChipId = null;
+      flowVerified = false;
+      document.getElementById("flowchartFeedback").classList.add("hidden");
+      renderFlowchartBank();
+      renderFlowchartSlots();
+    }
+
+    async function checkFlowchart() {
+      let correctCount = 0;
+      for (let s = 1; s <= 6; s++) {
+        const el = document.getElementById(`flowSlot${s}`);
+        const ok = flowSlots[s] === FLOW_ANSWER_KEY[s];
+        el.classList.remove("border-sky-500", "bg-sky-50", "border-emerald-500", "bg-emerald-50", "border-rose-500", "bg-rose-50");
+        if (ok) {
+          correctCount++;
+          el.classList.add("border-emerald-500", "bg-emerald-50");
+        } else {
+          el.classList.add("border-rose-500", "bg-rose-50");
+        }
+      }
+
+      const fb = document.getElementById("flowchartFeedback");
+      const fbText = document.getElementById("flowchartFeedbackText");
+      const dlBtn = document.getElementById("downloadFlowBtn");
+      fb.classList.remove("hidden");
+
+      if (correctCount === 6) {
+        flowVerified = true;
+        fb.className = "mt-4 p-4 rounded-xl border border-emerald-300 bg-emerald-50 text-emerald-900 text-sm font-bold flex flex-wrap items-center justify-between gap-3";
+        fbText.textContent = t(
+          "🎉 Spot on! Your Acid–Alkali–Neutral logic flowchart is 100% accurate. Download it as your revision card!",
+          "🎉 全部正確！你的酸、鹼、中性辨別流程圖邏輯完全清晰，立即下載作溫習筆記吧！"
+        );
+        dlBtn.classList.remove("hidden");
+        // Record enrichment completion to group node
+        await writePath(`${student.className}/groups/${student.groupId}/flowchartCompleted`, true);
+      } else {
+        flowVerified = false;
+        fb.className = "mt-4 p-4 rounded-xl border border-amber-300 bg-amber-50 text-amber-900 text-sm font-bold flex flex-wrap items-center justify-between gap-3";
+        fbText.textContent = t(
+          `🔍 ${correctCount}/6 boxes match. Check the red boxes — remember: Red litmus alone cannot separate Acidic and Neutral!`,
+          `🔍 目前答對 ${correctCount}/6 格。請檢視紅框位置：記住紅試紙不變色時仍未能分辨酸性與中性！`
+        );
+        dlBtn.classList.add("hidden");
+      }
+    }
+
+    function downloadFlowchartImage() {
+      const canvas = document.createElement("canvas");
+      canvas.width = 1100;
+      canvas.height = 760;
+      const ctx = canvas.getContext("2d");
+
+      // Background
+      ctx.fillStyle = "#f8fafc";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      // Header band
+      ctx.fillStyle = "#0f172a";
+      ctx.fillRect(0, 0, canvas.width, 96);
+      ctx.fillStyle = "#ffffff";
+      ctx.font = "bold 28px sans-serif";
+      ctx.fillText("F.2 Science Revision Card: Acid, Alkali & Neutral Flowchart", 40, 48);
+      ctx.fillStyle = "#7dd3fc";
+      ctx.font = "18px sans-serif";
+      ctx.fillText(`Class ${student.className} • Group ${student.groupId} • #${student.classNo}  |  Two-Litmus Verification Logic`, 40, 78);
+
+      function drawBox(x, y, w, h, title, bg, border, textCol) {
+        ctx.fillStyle = bg;
+        ctx.strokeStyle = border;
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.roundRect(x - w / 2, y, w, h, 14);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = textCol;
+        ctx.font = "bold 19px sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText(title, x, y + h / 2 + 7);
+      }
+
+      function drawLine(x1, y1, x2, y2, color = "#64748b") {
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(x1, y1);
+        ctx.lineTo(x2, y2);
+        ctx.stroke();
+      }
+
+      // Root
+      drawBox(550, 125, 340, 52, "Unknown Solution (A, B, or C)", "#1e293b", "#0f172a", "#ffffff");
+      drawLine(550, 177, 550, 215);
+
+      // Step 1
+      drawBox(550, 215, 360, 54, "Step 1: Test with Red Litmus Paper", "#fff1f2", "#e11d48", "#881337");
+      drawLine(550, 269, 550, 295);
+      drawLine(280, 295, 790, 295);
+
+      // Left Branch: Turns Blue
+      drawLine(280, 295, 280, 340, "#2563eb");
+      ctx.fillStyle = "#1d4ed8";
+      ctx.font = "bold 16px sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText("Turns Blue", 280, 326);
+      drawBox(280, 345, 250, 58, "Alkaline Solution", "#dbeafe", "#2563eb", "#1e3a8a");
+
+      // Right Branch: Remains Red
+      drawLine(790, 295, 790, 340, "#e11d48");
+      ctx.fillStyle = "#be123c";
+      ctx.fillText("Remains Red", 790, 326);
+      drawBox(790, 345, 360, 56, "Not Identified (Acidic or Neutral)", "#fef3c7", "#d97706", "#78350f");
+
+      // Step 2
+      drawLine(790, 401, 790, 445);
+      drawBox(790, 445, 360, 54, "Step 2: Test with Blue Litmus Paper", "#eff6ff", "#2563eb", "#1e3a8a");
+      drawLine(790, 499, 790, 530);
+      drawLine(630, 530, 950, 530);
+
+      // Sub-left: Turns Red -> Acidic
+      drawLine(630, 530, 630, 575, "#e11d48");
+      ctx.fillStyle = "#be123c";
+      ctx.fillText("Turns Red", 630, 560);
+      drawBox(630, 580, 220, 58, "Acidic Solution", "#ffe4e6", "#e11d48", "#881337");
+
+      // Sub-right: Remains Blue -> Neutral
+      drawLine(950, 530, 950, 575, "#2563eb");
+      ctx.fillStyle = "#1d4ed8";
+      ctx.fillText("Remains Blue", 950, 560);
+      drawBox(950, 580, 220, 58, "Neutral Solution", "#d1fae5", "#059669", "#064e3b");
+
+      // Key Takeaway Footer
+      ctx.fillStyle = "#e2e8f0";
+      ctx.fillRect(40, 680, 1020, 52);
+      ctx.fillStyle = "#0f172a";
+      ctx.font = "bold 17px sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText("Key Rule: A neutral solution keeps BOTH red and blue litmus papers unchanged!", 550, 712);
+
+      const link = document.createElement("a");
+      link.download = `F2_Acid_Alkali_Flowchart_${student.className}_G${student.groupId}.png`;
+      link.href = canvas.toDataURL("image/png");
+      link.click();
+      showToast(t("⬇️ Revision card downloaded!", "⬇️ 已下載溫習流程圖圖片！"));
+    }
+
+    // ==================== TEACHER PANEL & DIAGNOSTICS ====================
+    function openTeacherAuth() {
+      if (isTeacherView) return;
+      document.getElementById("teacherPwdInput").value = "";
+      document.getElementById("teacherPwdError").classList.add("hidden");
+      document.getElementById("teacherAuthModal").classList.remove("hidden");
+      setTimeout(() => document.getElementById("teacherPwdInput").focus(), 100);
+    }
+
+    function verifyTeacherPwd() {
+      const val = document.getElementById("teacherPwdInput").value;
+      if (val === TEACHER_PWD) {
+        closeModal("teacherAuthModal");
+        closeModal("loginModal");
+        isTeacherView = true;
+        document.getElementById("studentPanel").classList.add("hidden");
+        document.getElementById("pauseOverlay").classList.add("hidden");
+        document.getElementById("teacherPanel").classList.remove("hidden");
+        autoFocusActiveClass();
+        renderTeacherPanel();
+      } else {
+        document.getElementById("teacherPwdError").classList.remove("hidden");
+      }
+    }
+
+    function exitTeacherPanel() {
+      isTeacherView = false;
+      document.getElementById("teacherPanel").classList.add("hidden");
+      document.getElementById("studentPanel").classList.remove("hidden");
+      if (!student.classNo) openLoginModal();
+      syncStudentControls();
+    }
+
+    function autoFocusActiveClass() {
+      // If current teacherActiveClass has 0 submissions, switch to first class with data
+      const curCount = Object.keys(lessonData[teacherActiveClass]?.groups || {}).length;
+      if (curCount === 0) {
+        const found = CLASSES.find(c => Object.keys(lessonData[c]?.groups || {}).length > 0);
+        if (found) teacherActiveClass = found;
+      }
+    }
+
+    function selectTeacherClass(cls) {
+      teacherActiveClass = cls;
+      renderTeacherPanel();
+    }
+
+    function renderTeacherPanel() {
+      const ctrl = getClassControl(teacherActiveClass);
+
+      // 1. Class Activity Pills
+      document.getElementById("teacherClassPills").innerHTML = CLASSES.map(c => {
+        const gc = getClassControl(c).groupCount;
+        const sub = Object.values(lessonData[c]?.groups || {}).filter(g => g && g.round1).length;
+        const active = c === teacherActiveClass;
+        return `
+          <button onclick="selectTeacherClass('${c}')" class="touch-btn px-3.5 py-1.5 rounded-xl text-xs font-extrabold border transition ${active ? 'bg-sky-500 text-slate-950 border-sky-300 shadow' : 'bg-slate-800 text-slate-200 border-slate-700 hover:bg-slate-700'}">
+            ${c} <span class="ml-1 opacity-80">${sub}/${gc}</span>
+          </button>
+        `;
+      }).join("");
+
+      document.getElementById("groupCountClassLabel").textContent = teacherActiveClass;
+      document.getElementById("pacingClassLabel").textContent = teacherActiveClass;
+      document.getElementById("teacherGroupCountSelect").value = String(ctrl.groupCount);
+
+      const anonBtn = document.getElementById("anonModeBtn");
+      anonBtn.textContent = ctrl.anonymousMode ? "🕶️ Anonymous Projection: ON" : "🕶️ Anonymous Projection: OFF";
+      anonBtn.className = ctrl.anonymousMode
+        ? "touch-btn px-3 py-1.5 rounded-xl bg-sky-400 text-slate-950 font-extrabold shadow"
+        : "touch-btn px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 font-bold text-slate-200";
+
+      // 2. 5-Stage Pacing Locks + Pause iPads
+      const lockConfigs = [
+        { key: "paused", label: "⏸️ Pause iPads (Lab)", onText: "PAUSED", offText: "LIVE", isPause: true },
+        { key: "step1Unlocked", label: "1️⃣ Round 1 (Red)", onText: "OPEN", offText: "LOCKED" },
+        { key: "step2Unlocked", label: "2️⃣ Peer Wall", onText: "OPEN", offText: "LOCKED" },
+        { key: "step3Unlocked", label: "3️⃣ Round 2 (Blue)", onText: "OPEN", offText: "LOCKED" },
+        { key: "step4Unlocked", label: "4️⃣ 5-Min Quiz", onText: "OPEN", offText: "LOCKED" },
+        { key: "step5Unlocked", label: "5️⃣ Flowchart (2A)", onText: "OPEN", offText: "LOCKED" }
+      ];
+      document.getElementById("teacherLockGrid").innerHTML = lockConfigs.map(cfg => {
+        const val = ctrl[cfg.key];
+        let btnCls = "";
+        if (cfg.isPause) {
+          btnCls = val ? "bg-rose-600 text-white border-rose-700 shadow" : "bg-slate-100 text-slate-700 border-slate-300";
+        } else {
+          btnCls = val ? "bg-emerald-600 text-white border-emerald-700 shadow" : "bg-slate-100 text-slate-500 border-slate-300";
+        }
+        return `
+          <button onclick="toggleControlFlag('${cfg.key}')" class="touch-btn p-2.5 rounded-xl border text-left transition ${btnCls}">
+            <div class="text-xs font-extrabold">${cfg.label}</div>
+            <div class="text-[11px] font-bold mt-0.5 opacity-90">${val ? cfg.onText : cfg.offText}</div>
+          </button>
+        `;
+      }).join("");
+
+      document.getElementById("teacherFocusInput").value = ctrl.focusPrompt || "";
+
+      // 3. Smart Conflict Detector
+      renderSmartConflictDetector(ctrl);
+
+      // 4. Group Matrix
+      renderTeacherMatrix(ctrl);
+
+      // 5. Quiz Analytics
+      renderTeacherQuizAnalytics();
+    }
+
+    async function updateClassGroupCount(val) {
+      const n = Math.min(12, Math.max(4, Number(val) || DEFAULT_GROUP_COUNT));
+      await writePath(`${teacherActiveClass}/control/groupCount`, n);
+      showToast(`${teacherActiveClass} set to ${n} groups.`);
+    }
+
+    async function toggleControlFlag(flag) {
+      const ctrl = getClassControl(teacherActiveClass);
+      await writePath(`${teacherActiveClass}/control/${flag}`, !ctrl[flag]);
+    }
+
+    async function toggleAnonymousMode() {
+      await toggleControlFlag("anonymousMode");
+    }
+
+    async function setAllLocks(unlockAll) {
+      const ctrl = getClassControl(teacherActiveClass);
+      const next = {
+        ...ctrl,
+        paused: false,
+        step1Unlocked: true,
+        step2Unlocked: unlockAll,
+        step3Unlocked: unlockAll,
+        step4Unlocked: unlockAll,
+        step5Unlocked: unlockAll
+      };
+      await writePath(`${teacherActiveClass}/control`, next);
+      showToast(unlockAll ? "All 5 steps unlocked!" : "Reset to Step 1 only.");
+    }
+
+    async function pushFocusPrompt() {
+      const txt = document.getElementById("teacherFocusInput").value.trim();
+      await writePath(`${teacherActiveClass}/control/focusPrompt`, txt);
+      showToast("Focus prompt pushed to student iPads!");
+    }
+
+    async function clearFocusPrompt() {
+      document.getElementById("teacherFocusInput").value = "";
+      await writePath(`${teacherActiveClass}/control/focusPrompt`, "");
+    }
+
+    function detectConflicts(cls, ctrl) {
+      const groupsMap = lessonData[cls]?.groups || {};
+      const alerts = [];
+
+      // Check per-group Round 1 Single-Paper Over-Conclusion & Logic Contradictions
+      const overConclusionGroups = [];
+      const selfContradictGroups = [];
+
+      for (let g = 1; g <= ctrl.groupCount; g++) {
+        const gd = groupsMap[g];
+        if (!gd || !gd.round1) continue;
+        const gLabel = getGroupDisplayName(g, ctrl.anonymousMode);
+
+        SOLUTIONS.forEach(s => {
+          const obs = gd.round1[s]?.redObs;
+          const conc = gd.round1[s]?.conc;
+          if (obs === "Remains Red" && (conc === "Acidic" || conc === "Neutral")) {
+            overConclusionGroups.push(`${gLabel} (${s}: Remains Red → ${conc})`);
+          }
+          if (obs === "Turns Blue" && conc !== "Alkaline") {
+            selfContradictGroups.push(`${gLabel} (${s}: Turns Blue → ${conc})`);
+          }
+          if (obs === "Remains Red" && conc === "Alkaline") {
+            selfContradictGroups.push(`${gLabel} (${s}: Remains Red → Alkaline)`);
+          }
+        });
+      }
+
+      if (overConclusionGroups.length > 0) {
+        alerts.push({
+          type: "amber",
+          title: `🎯 Single-Paper Over-Conclusion Trap (${overConclusionGroups.length} cases)`,
+          detail: `Groups concluded Acidic from "Red Litmus Remains Red" alone: ${overConclusionGroups.join(" • ")}`
+        });
+      }
+
+      if (selfContradictGroups.length > 0) {
+        alerts.push({
+          type: "rose",
+          title: `⚠️ Logic–Observation Contradiction (${selfContradictGroups.length} cases)`,
+          detail: `Conclusion contradicts Red Litmus colour change: ${selfContradictGroups.join(" • ")}`
+        });
+      }
+
+      // Cross-Group Experimental Discrepancy per solution
+      SOLUTIONS.forEach(s => {
+        const obsGroups = { "Turns Blue": [], "Remains Red": [] };
+        for (let g = 1; g <= ctrl.groupCount; g++) {
+          const gd = groupsMap[g];
+          const obs = gd?.round1?.[s]?.redObs;
+          if (obs && obsGroups[obs]) obsGroups[obs].push(getGroupDisplayName(g, ctrl.anonymousMode));
+        }
+        if (obsGroups["Turns Blue"].length > 0 && obsGroups["Remains Red"].length > 0) {
+          alerts.push({
+            type: "indigo",
+            title: `🔬 Cross-Group Observation Discrepancy on Solution ${s}`,
+            detail: `Turns Blue (${obsGroups["Turns Blue"].join(", ")}) vs Remains Red (${obsGroups["Remains Red"].join(", ")}) — possible dropper cross-contamination or mislabelling!`
+          });
+        }
+      });
+
+      return alerts;
+    }
+
+    function renderSmartConflictDetector(ctrl) {
+      const list = document.getElementById("conflictDetectorList");
+      const alerts = detectConflicts(teacherActiveClass, ctrl);
+      if (alerts.length === 0) {
+        list.innerHTML = `<div class="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-semibold">✅ No logic conflicts or experimental discrepancies detected yet for ${teacherActiveClass}.</div>`;
+        return;
+      }
+      list.innerHTML = alerts.map(a => {
+        const cls = a.type === "rose"
+          ? "bg-rose-50 border-rose-300 text-rose-900"
+          : a.type === "amber"
+            ? "bg-amber-50 border-amber-300 text-amber-900"
+            : "bg-indigo-50 border-indigo-300 text-indigo-900";
+        return `
+          <div class="p-3 rounded-xl border ${cls}">
+            <div class="text-xs font-extrabold mb-0.5">${escHtml(a.title)}</div>
+            <div class="text-xs opacity-90">${escHtml(a.detail)}</div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function openComparisonModal() {
+      const ctrl = getClassControl(teacherActiveClass);
+      const groupsMap = lessonData[teacherActiveClass]?.groups || {};
+      const body = document.getElementById("comparisonModalBody");
+
+      const rows = [];
+      for (let g = 1; g <= ctrl.groupCount; g++) {
+        const gd = groupsMap[g];
+        if (!gd || !gd.round1) continue;
+        const anonName = ANON_NAMES[g - 1] || `Team ${g}`;
+        rows.push(`
+          <div class="rounded-2xl border border-slate-200 bg-slate-50 p-4">
+            <div class="font-extrabold text-base text-slate-900 mb-2">${anonName}</div>
+            <div class="grid grid-cols-3 gap-2 mb-2">
+              ${SOLUTIONS.map(s => `
+                <div class="bg-white rounded-xl p-2 border border-slate-200 text-center">
+                  <div class="text-xs font-bold text-slate-500 mb-1">Solution ${s}</div>
+                  <div class="mb-1">${obsBadgeHtml(gd.round1[s]?.redObs)}</div>
+                  <div>${concBadgeHtml(gd.round1[s]?.conc)}</div>
+                </div>
+              `).join("")}
+            </div>
+            ${gd.round1Reasoning ? `<div class="text-xs text-slate-700 bg-white border border-slate-200 rounded-xl p-2.5 mt-2">${formatReasoningLinesHtml(gd.round1Reasoning)}</div>` : ""}
+          </div>
+        `);
+      }
+
+      body.innerHTML = rows.length
+        ? `<div class="grid grid-cols-1 md:grid-cols-2 gap-4">${rows.join("")}</div>`
+        : `<div class="text-center text-slate-500 py-10">No Round 1 submissions yet for ${teacherActiveClass}.</div>`;
+      document.getElementById("comparisonModal").classList.remove("hidden");
+    }
+
+    function renderTeacherMatrix(ctrl) {
+      const tbody = document.getElementById("teacherMatrixBody");
+      const groupsMap = lessonData[teacherActiveClass]?.groups || {};
+      let r1Done = 0, r2Done = 0;
+
+      const rows = [];
+      for (let g = 1; g <= ctrl.groupCount; g++) {
+        const gd = groupsMap[g];
+        const gName = getGroupDisplayName(g, ctrl.anonymousMode);
+        if (gd?.round1) r1Done++;
+        if (gd?.round2) r2Done++;
+
+        if (!gd || !gd.round1) {
+          rows.push(`
+            <tr class="text-slate-400">
+              <td class="p-2.5 font-bold">${escHtml(gName)}</td>
+              <td colspan="4" class="p-2.5 text-xs italic">Waiting for submission...</td>
+            </tr>
+          `);
+          continue;
+        }
+
+        const r1Html = SOLUTIONS.map(s => `<div class="flex items-center gap-1.5"><span class="font-bold w-4">${s}:</span> ${obsBadgeHtml(gd.round1[s]?.redObs)} → ${concBadgeHtml(gd.round1[s]?.conc)}</div>`).join("");
+        const r2Html = gd.round2
+          ? SOLUTIONS.map(s => `<div class="flex items-center gap-1.5"><span class="font-bold w-4">${s}:</span> ${obsBadgeHtml(gd.round2[s]?.blueObs)} → ${concBadgeHtml(gd.round2[s]?.conc)}</div>`).join("")
+          : `<span class="text-xs text-slate-400">Pending Round 2</span>`;
+
+        const pVotes = lessonData[teacherActiveClass]?.peerReviews?.[g]?.matchVotes || {};
+        const pMatch = Object.values(pVotes).filter(v => v === "match").length;
+        const pMismatch = Object.values(pVotes).filter(v => v === "mismatch").length;
+        const peerCheckHtml = (pMatch || pMismatch)
+          ? `<div class="text-[11px] font-bold text-slate-600">Peer Check: <span class="text-emerald-700">✅ ${pMatch}</span> / <span class="text-amber-700">⚠️ ${pMismatch}</span></div>`
+          : "";
+
+        const growthHtml = `
+          <div class="space-y-1">
+            ${peerCheckHtml}
+            ${gd.round2 ? (gd.growthMode === "revise"
+              ? `<span class="inline-block px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 text-[11px] font-bold">🔄 Revised (v1→v2)</span>`
+              : `<span class="inline-block px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[11px] font-bold">✅ Confirmed</span>`) : ""}
+            ${gd.flowchartCompleted ? `<span class="inline-block px-2 py-0.5 rounded-full bg-sky-100 text-sky-800 text-[11px] font-bold">🧩 Flowchart Done</span>` : ""}
+          </div>
+        `;
+
+        const reasonHtml = `
+          <div class="text-xs space-y-1 max-w-xs">
+            ${gd.round1Reasoning ? `<div><div class="font-bold text-slate-500 mb-0.5">v1:</div>${formatReasoningLinesHtml(gd.round1Reasoning)}</div>` : ""}
+            ${gd.round2Reasoning ? `<div class="text-emerald-800 mt-1.5"><div class="font-bold mb-0.5">v2:</div>${formatReasoningLinesHtml(gd.round2Reasoning)}</div>` : ""}
+          </div>
+        `;
+
+        rows.push(`
+          <tr class="hover:bg-slate-50">
+            <td class="p-2.5 font-extrabold text-slate-900 align-top">${escHtml(gName)}</td>
+            <td class="p-2.5 space-y-1 align-top">${r1Html}</td>
+            <td class="p-2.5 space-y-1 align-top">${r2Html}</td>
+            <td class="p-2.5 align-top">${growthHtml}</td>
+            <td class="p-2.5 align-top">${reasonHtml}</td>
+          </tr>
+        `);
+      }
+
+      tbody.innerHTML = rows.join("");
+      document.getElementById("teacherMatrixSummary").textContent =
+        `Round 1: ${r1Done}/${ctrl.groupCount}  •  Round 2: ${r2Done}/${ctrl.groupCount}`;
+    }
+
+    function renderTeacherQuizAnalytics() {
+      const quizzesMap = lessonData[teacherActiveClass]?.quizzes || {};
+      const subs = Object.values(quizzesMap).filter(Boolean);
+      document.getElementById("teacherQuizStats").textContent = `${subs.length} Submissions`;
+
+      const accuracies = [];
+      const barColors = [];
+      const breakdownHtml = [];
+
+      QUIZ_QUESTIONS.forEach((q, idx) => {
+        const counts = { A: 0, B: 0, C: 0, D: 0 };
+        let correct = 0;
+        subs.forEach(s => {
+          const ans = s.answers?.[idx];
+          if (ans && counts[ans] !== undefined) counts[ans]++;
+          if (ans === q.answer) correct++;
+        });
+        const pct = subs.length ? Math.round((correct / subs.length) * 100) : 0;
+        accuracies.push(pct);
+        barColors.push(pct >= 75 ? "#10b981" : pct >= 50 ? "#f59e0b" : "#ef4444");
+
+        breakdownHtml.push(`
+          <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200">
+            <div class="flex items-center justify-between font-bold text-slate-800 mb-1">
+              <span>Q${idx + 1} (Ans: ${q.answer})</span>
+              <span class="${pct >= 75 ? 'text-emerald-700' : pct >= 50 ? 'text-amber-700' : 'text-rose-700'}">${pct}% correct</span>
+            </div>
+            <div class="flex items-center gap-2 text-[11px] text-slate-600">
+              ${["A", "B", "C", "D"].map(k => `<span class="px-1.5 py-0.5 rounded ${k === q.answer ? 'bg-emerald-100 text-emerald-800 font-bold' : 'bg-white border border-slate-200'}">${k}: ${counts[k]}</span>`).join("")}
+            </div>
+          </div>
+        `);
+      });
+
+      document.getElementById("quizOptionBreakdown").innerHTML = breakdownHtml.join("");
+
+      const ctx = document.getElementById("quizAccuracyChart").getContext("2d");
+      if (quizChartInstance) quizChartInstance.destroy();
+      quizChartInstance = new Chart(ctx, {
+        type: "bar",
+        data: {
+          labels: ["Q1 (1-Paper)", "Q2 (Neutral)", "Q3 (Household)", "Q4 (Dropper)", "Q5 (Logic)"],
+          datasets: [{
+            label: "Accuracy (%)",
+            data: accuracies,
+            backgroundColor: barColors,
+            borderRadius: 8
+          }]
+        },
+        options: {
+          responsive: true,
+          scales: { y: { beginAtZero: true, max: 100 } },
+          plugins: { legend: { display: false } }
+        }
+      });
+
+      // Roster chips
+      const roster = document.getElementById("quizRosterChips");
+      roster.innerHTML = subs.length
+        ? subs.sort((a, b) => Number(a.classNo) - Number(b.classNo)).map(s => `
+            <span class="px-2.5 py-1 rounded-full text-xs font-bold border ${s.score >= 4 ? 'bg-emerald-50 text-emerald-800 border-emerald-200' : s.score >= 3 ? 'bg-amber-50 text-amber-800 border-amber-200' : 'bg-rose-50 text-rose-800 border-rose-200'}">
+              #${escHtml(s.classNo)} (G${escHtml(s.groupId)}): ${s.score}/${s.total}
+            </span>
+          `).join("")
+        : `<span class="text-xs text-slate-400">No individual quiz submissions yet.</span>`;
+    }
+
+    async function autoFillMissingGroups() {
+      const ctrl = getClassControl(teacherActiveClass);
+      const existingGroups = lessonData[teacherActiveClass]?.groups || {};
+      const demoTemplates = [
+        // Deliberately includes realistic ESR misconceptions (over-conclusion from Remains Red) + accurate Not Identified!
+        {
+          r1: { A: { redObs: "Remains Red", conc: "Acidic" }, B: { redObs: "Turns Blue", conc: "Alkaline" }, C: { redObs: "Remains Red", conc: "Acidic" } },
+          r1Reason: "Solution A does not change red litmus paper, so it is acidic.\nSolution B changes red litmus paper from red to blue, so it is alkaline.\nSolution C does not change red litmus paper, so it is acidic.",
+          r2: { A: { blueObs: "Turns Red", conc: "Acidic" }, B: { blueObs: "Remains Blue", conc: "Alkaline" }, C: { blueObs: "Remains Blue", conc: "Not Identified" } },
+          r2Reason: "Solution A changes blue litmus paper from blue to red, so it is acidic.\nSolution B changes red litmus paper from red to blue, so it is alkaline.\nSolution C does not change both red and blue litmus paper, so it is neither acidic nor alkaline.",
+          mode: "revise", tags: ["single_paper_trap", "both_unchanged"], flow: true
+        },
+        {
+          r1: { A: { redObs: "Remains Red", conc: "Not Identified" }, B: { redObs: "Turns Blue", conc: "Alkaline" }, C: { redObs: "Remains Red", conc: "Not Identified" } },
+          r1Reason: "Solution A does not change red litmus paper, so we don't know yet.\nSolution B changes red litmus paper from red to blue, so it is alkaline.\nSolution C does not change red litmus paper, so we don't know yet.",
+          r2: { A: { blueObs: "Turns Red", conc: "Acidic" }, B: { blueObs: "Remains Blue", conc: "Alkaline" }, C: { blueObs: "Remains Blue", conc: "Not Identified" } },
+          r2Reason: "Solution A changes blue litmus paper from blue to red, so it is acidic.\nSolution B changes red litmus paper from red to blue, so it is alkaline.\nSolution C does not change both red and blue litmus paper, so we don't know yet.",
+          mode: "confirm", tags: ["both_unchanged"], flow: true
+        },
+        {
+          r1: { A: { redObs: "Remains Red", conc: "Acidic" }, B: { redObs: "Turns Blue", conc: "Alkaline" }, C: { redObs: "Turns Blue", conc: "Alkaline" } },
+          r1Reason: "Solution A does not change red litmus paper, so it is acidic.\nSolution B changes red litmus paper from red to blue, so it is alkaline.\nSolution C changes red litmus paper from red to blue, so it is alkaline.",
+          r2: { A: { blueObs: "Turns Red", conc: "Acidic" }, B: { blueObs: "Remains Blue", conc: "Alkaline" }, C: { blueObs: "Remains Blue", conc: "Not Identified" } },
+          r2Reason: "Solution A changes blue litmus paper from blue to red, so it is acidic.\nSolution B changes red litmus paper from red to blue, so it is alkaline.\nSolution C does not change both red and blue litmus paper, so it is neither acidic nor alkaline.",
+          mode: "revise", tags: ["peer_helped", "fixed_lab_error"], flow: false
+        }
+      ];
+
+      let filled = 0;
+      for (let g = 1; g <= ctrl.groupCount; g++) {
+        if (existingGroups[g] && existingGroups[g].round1) continue;
+        const tpl = demoTemplates[(g - 1) % demoTemplates.length];
+        await writePath(`${teacherActiveClass}/groups/${g}`, {
+          groupId: g,
+          members: [String(g * 2 - 1), String(g * 2)],
+          round1: tpl.r1,
+          round1Reasoning: tpl.r1Reason,
+          round2: tpl.r2,
+          round2Reasoning: tpl.r2Reason,
+          growthMode: tpl.mode,
+          reflectionTags: tpl.tags,
+          flowchartCompleted: tpl.flow,
+          r1Timestamp: Date.now() - 60000,
+          r2Timestamp: Date.now()
+        });
+        filled++;
+      }
+      showToast(`⚡ Auto-filled ${filled} missing demo group(s) in ${teacherActiveClass}!`);
+    }
+
+    async function clearClassData() {
+      const ctrl = getClassControl(teacherActiveClass);
+      if (!confirm(`Clear ALL group submissions, peer comments, and quiz scores for ${teacherActiveClass}?`)) return;
+      if (!confirm(`Double check: Permanently reset ${teacherActiveClass} data? (Group count = ${ctrl.groupCount} will be kept)`)) return;
+
+      await writePath(`${teacherActiveClass}`, {
+        control: {
+          groupCount: ctrl.groupCount,
+          paused: false,
+          step1Unlocked: true,
+          step2Unlocked: false,
+          step3Unlocked: false,
+          step4Unlocked: false,
+          step5Unlocked: false,
+          anonymousMode: false,
+          focusPrompt: ""
+        }
+      });
+      showToast(`🗑️ Cleared ${teacherActiveClass} data (kept ${ctrl.groupCount} groups).`);
+    }
+
+    function exportClassCSV() {
+      const ctrl = getClassControl(teacherActiveClass);
+      const groupsMap = lessonData[teacherActiveClass]?.groups || {};
+      const quizzesMap = lessonData[teacherActiveClass]?.quizzes || {};
+      const lines = [
+        ["Section", "Class", "Group/ClassNo", "A_R1_Obs", "A_R1_Conc", "B_R1_Obs", "B_R1_Conc", "C_R1_Obs", "C_R1_Conc", "A_R2_Conc", "B_R2_Conc", "C_R2_Conc", "GrowthMode", "Flowchart", "Score/Reasoning"].join(",")
+      ];
+
+      for (let g = 1; g <= ctrl.groupCount; g++) {
+        const gd = groupsMap[g];
+        if (!gd) continue;
+        lines.push([
+          "GroupLab", teacherActiveClass, `G${g}`,
+          gd.round1?.A?.redObs || "", gd.round1?.A?.conc || "",
+          gd.round1?.B?.redObs || "", gd.round1?.B?.conc || "",
+          gd.round1?.C?.redObs || "", gd.round1?.C?.conc || "",
+          gd.round2?.A?.conc || "", gd.round2?.B?.conc || "", gd.round2?.C?.conc || "",
+          gd.growthMode || "", gd.flowchartCompleted ? "Yes" : "No",
+          `"${(gd.round2Reasoning || gd.round1Reasoning || "").replace(/"/g, '""')}"`
+        ].join(","));
+      }
+
+      Object.values(quizzesMap).forEach(q => {
+        if (!q) return;
+        lines.push([
+          "Quiz5Min", teacherActiveClass, `#${q.classNo}(G${q.groupId})`,
+          q.answers?.[0] || "", q.answers?.[1] || "", q.answers?.[2] || "", q.answers?.[3] || "", q.answers?.[4] || "",
+          "", "", "", "", "", "", `${q.score}/${q.total}`
+        ].join(","));
+      });
+
+      const blob = new Blob(["\uFEFF" + lines.join("\n")], { type: "text/csv;charset=utf-8;" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = `F2_Acid_Alkali_ESR_${teacherActiveClass}.csv`;
+      a.click();
+      showToast(`📥 Exported CSV for ${teacherActiveClass}!`);
+    }
+
+    // ==================== BOOTSTRAP ====================
+    window.addEventListener("DOMContentLoaded", () => {
+      // Restore saved student identity if available
+      try {
+        const saved = JSON.parse(localStorage.getItem(IDENTITY_STORAGE_KEY) || "null");
+        if (saved && saved.className && saved.groupId && saved.classNo) {
+          student = saved;
+          document.getElementById("loginModal").classList.add("hidden");
+          document.getElementById("switchIdentityBtn").classList.remove("hidden");
+          updateStudentIdentityBadge();
+        }
+      } catch {}
+
+      refreshLoginGroupOptions();
+      applyLanguage();
+      switchStudentStep(1, true);
+      initFirebaseWithProbe();
+    });
+  </script>
+</body>
+</html>
